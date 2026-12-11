@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Privacy lock: the page may load code only from this site, and may not send data anywhere (no fetch, XHR, beacons, forms). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'; media-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <title>Fortinet Price List Viewer</title>
 <style>
 :root{
@@ -157,6 +161,7 @@ textarea{font:13px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--
 .tot{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .tot .tile{cursor:default}
 .tot .tile .d{font-size:12px;font-weight:600;margin-top:2px}
+footer a{margin-left:10px}
 footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;border-top:1px solid #e2e2e2}
 </style>
 </head>
@@ -176,14 +181,15 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
   <nav id="nav" hidden></nav>
   <div id="content"></div>
 </main>
-<footer id="foot">Files are parsed in this browser and kept in its local storage. Nothing is uploaded anywhere.</footer>
+<footer><span id="foot">Files are parsed in this browser and kept in its local storage. Nothing is uploaded anywhere.</span> <a href="#" id="cleardata" title="Delete every price list and BOM this page has saved in this browser">Clear my saved data</a></footer>
 <div id="overlay"><div>Drop the price list to load it</div></div>
 <div id="busy"><div class="spin"></div><div id="busymsg">Reading price list…</div></div>
 <div id="toast"></div>
 
 <script>
 /* ---------- constants ---------- */
-const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+// Libraries are bundled in ./vendor so the page never loads code from a third party.
+const SHEETJS = new URL('vendor/xlsx-0.20.3.full.min.js', location.href).href;
 const DB_NAME = 'ftnt-pricelist-viewer', STORE = 'lists';
 const FG_HW = 'FortiGate & FortiWiFi Hardware', FG_VM = 'FortiGate-VM & Services';
 const TERM_LABEL = t => t == null ? 'Price' : (t % 12 === 0 ? (t/12) + ' Yr' : t + ' Mo');
@@ -255,67 +261,76 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const busy = (on, msg) => { $('#busy').classList.toggle('show', on); if (msg) $('#busymsg').textContent = msg; };
 
 /* ---------- IndexedDB ---------- */
+let dbConn = null; // one shared connection, closed when the database is cleared
 function db() {
-  return new Promise((res, rej) => {
+  return dbConn || (dbConn = new Promise((res, rej) => {
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath: 'id'});
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbConn = null; }; res(d); };
+    r.onerror = () => { dbConn = null; rej(r.error); };
+  }));
 }
 async function dbAll() { const d = await db(); return new Promise((res, rej) => { const q = d.transaction(STORE).objectStore(STORE).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function dbPut(v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function dbDel(id) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 
 /* ---------- parsing (in a worker so the page stays responsive) ---------- */
-const WORKER_SRC = `
-importScripts('${SHEETJS}');
-const WANT = ['DataSet','Ordering Guides','Cover Sheet'];
-function findHeader(aoa){ for(let i=0;i<Math.min(aoa.length,40);i++){ const r=(aoa[i]||[]).map(c=>String(c??'').trim().toLowerCase()); if(r.includes('sku')&&r.includes('price')) return i; } return -1; }
-onmessage = e => {
-  try {
-    const opts = {type:'array', cellStyles:false, cellHTML:false, cellFormula:false};
-    let wb = XLSX.read(e.data, Object.assign({sheets: WANT}, opts));
-    let dsName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dataset' && wb.Sheets[n]);
-    if (!dsName) { // fall back: read everything and pick the biggest sheet with a SKU/Price header
-      wb = XLSX.read(e.data, opts);
-      let best = 0;
-      for (const n of wb.SheetNames) { const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:null}); if (findHeader(a) >= 0 && a.length > best) { best = a.length; dsName = n; } }
+function parseWorkbook(data, XLSX) {
+  const WANT = ['DataSet', 'Ordering Guides', 'Cover Sheet'];
+  const findHeader = aoa => { for (let i = 0; i < Math.min(aoa.length, 40); i++) { const r = (aoa[i] || []).map(c => String(c ?? '').trim().toLowerCase()); if (r.includes('sku') && r.includes('price')) return i; } return -1; };
+  const opts = {type: 'array', cellStyles: false, cellHTML: false, cellFormula: false};
+  let wb = XLSX.read(data, Object.assign({sheets: WANT}, opts));
+  let dsName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dataset' && wb.Sheets[n]);
+  if (!dsName) { // fall back: read everything and pick the biggest sheet with a SKU/Price header
+    wb = XLSX.read(data, opts);
+    let best = 0;
+    for (const n of wb.SheetNames) { const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, defval: null}); if (findHeader(a) >= 0 && a.length > best) { best = a.length; dsName = n; } }
+  }
+  if (!dsName) throw new Error('No sheet with SKU and Price columns was found. Is this a Fortinet price list?');
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[dsName], {header: 1, defval: null, raw: true});
+  const h = findHeader(aoa);
+  if (h < 0) throw new Error('Could not find the header row (SKU / Price) in the "' + dsName + '" sheet.');
+  const top = aoa.slice(0, h).flat().filter(v => typeof v === 'string');
+  const guides = []; let portal = null;
+  const og = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'ordering guides')];
+  if (og && og['!ref']) {
+    const R = XLSX.utils.decode_range(og['!ref']); let cat = '', started = false;
+    const cell = (r, c) => og[XLSX.utils.encode_cell({r, c})];
+    for (let r = R.s.r; r <= R.e.r; r++) {
+      const a = cell(r, 0), b = cell(r, 1), c = cell(r, 2), d = cell(r, 3);
+      const av = a && a.v != null ? String(a.v).trim() : '', bv = b && b.v != null ? String(b.v).trim() : '';
+      if (!portal && /^https?:/.test(av)) portal = (a.l && a.l.Target) || av;
+      if (av.toLowerCase() === 'ordering guide') { started = true; continue; }
+      if (!started) continue;
+      if (av && !bv) { cat = av; continue; }
+      if (bv) { const url = (b.l && b.l.Target) || null; if (url) guides.push({category: cat, name: bv, url, related: c && c.v ? String(c.v) : '', tab: d && d.v ? String(d.v) : ''}); }
     }
-    if (!dsName) throw new Error('No sheet with SKU and Price columns was found. Is this a Fortinet price list?');
-    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[dsName], {header:1, defval:null, raw:true});
-    const h = findHeader(aoa);
-    if (h < 0) throw new Error('Could not find the header row (SKU / Price) in the "' + dsName + '" sheet.');
-    const top = aoa.slice(0, h).flat().filter(v => typeof v === 'string');
-    // ordering guides with hyperlinks
-    const guides = []; let portal = null;
-    const og = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'ordering guides')];
-    if (og && og['!ref']) {
-      const R = XLSX.utils.decode_range(og['!ref']); let cat = '', started = false;
-      const cell = (r,c) => og[XLSX.utils.encode_cell({r,c})];
-      for (let r = R.s.r; r <= R.e.r; r++) {
-        const a = cell(r,0), b = cell(r,1), c = cell(r,2), d = cell(r,3);
-        const av = a && a.v != null ? String(a.v).trim() : '', bv = b && b.v != null ? String(b.v).trim() : '';
-        if (!portal && /^https?:/.test(av)) portal = (a.l && a.l.Target) || av;
-        if (av.toLowerCase() === 'ordering guide') { started = true; continue; }
-        if (!started) continue;
-        if (av && !bv) { cat = av; continue; }
-        if (bv) { const url = (b.l && b.l.Target) || null; if (url) guides.push({category: cat, name: bv, url, related: c && c.v ? String(c.v) : '', tab: d && d.v ? String(d.v) : ''}); }
-      }
-    }
-    let cover = [];
-    const cs = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'cover sheet')];
-    if (cs) cover = XLSX.utils.sheet_to_json(cs, {header:1, defval:null}).slice(0, 12).map(r => (r||[]).filter(v => v != null).join(' | '));
-    postMessage({ok:true, header: aoa[h], data: aoa.slice(h+1), top, cover, guides, portal, sheet: dsName});
-  } catch (err) { postMessage({ok:false, error: String(err && err.message || err)}); }
-};`;
+  }
+  let cover = [];
+  const cs = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'cover sheet')];
+  if (cs) cover = XLSX.utils.sheet_to_json(cs, {header: 1, defval: null}).slice(0, 12).map(r => (r || []).filter(v => v != null).join(' | '));
+  return {header: aoa[h], data: aoa.slice(h + 1), top, cover, guides, portal, sheet: dsName};
+}
+const WORKER_SRC = `importScripts(${JSON.stringify(SHEETJS)});
+${parseWorkbook.toString()}
+onmessage = e => { try { postMessage(Object.assign({ok: true}, parseWorkbook(e.data, XLSX))); } catch (err) { postMessage({ok: false, error: String(err && err.message || err)}); } };`;
 
-function parseFile(file) {
-  return new Promise(async (res, rej) => {
-    const buf = await file.arrayBuffer();
-    const w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'})));
+function loadScript(src) {
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(sc); });
+}
+async function parseInPage(buf) {
+  if (!window.XLSX) await loadScript(SHEETJS);
+  await new Promise(r => setTimeout(r, 30)); // let the spinner paint
+  return parseWorkbook(buf, window.XLSX);
+}
+async function parseFile(file) {
+  const buf = await file.arrayBuffer();
+  let w;
+  try { w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'}))); } catch (e) { return parseInPage(buf); }
+  return new Promise((res, rej) => {
     w.onmessage = e => { w.terminate(); e.data.ok ? res(e.data) : rej(new Error(e.data.error)); };
-    w.onerror = e => { w.terminate(); rej(new Error('Could not load the spreadsheet reader (' + (e.message || 'network') + '). An internet connection is needed the first time a file is read.')); };
-    w.postMessage(buf, [buf]);
+    w.onerror = e => { e.preventDefault(); w.terminate(); parseInPage(buf).then(res, rej); }; // workers can be blocked when opened from disk
+    w.postMessage(buf.slice(0));
   });
 }
 
@@ -438,6 +453,7 @@ function renderEmpty(err) {
     <h2>No price list loaded</h2>
     <p>Add a Fortinet price list before using the viewer. Drop the Excel file (.xlsx) anywhere on this page, or click below to choose it.
     The newest list you add is used automatically, and it stays here the next time you open this page.</p>
+    <p style="font-size:12.5px;color:var(--text3)">Your price list never leaves this computer. It is read inside your browser and saved only in this browser's local storage. Nothing is uploaded, and this page is blocked from sending data anywhere.</p>
     ${err ? `<div class="err"><b>That file could not be loaded.</b><br>${esc(err)}</div>` : ''}
     <div class="drop" id="drop"><b>Drop price list here</b><br>or click to browse</div></div>`;
   $('#drop').onclick = () => $('#file').click();
@@ -986,14 +1002,11 @@ function bomSuggest(v) {
 }
 
 /* ---------- Excel export (Fortinet branded, built with ExcelJS) ---------- */
-const EXCELJS = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+const EXCELJS = new URL('vendor/exceljs-4.4.0.min.js', location.href).href;
 const GRID_PNG = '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'; // official Fortinet Grid symbol from the brand deck template
-function loadExcelJs() {
-  if (window.ExcelJS) return Promise.resolve();
-  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = EXCELJS; sc.onload = res; sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); });
-}
+function loadExcelJs() { return window.ExcelJS ? Promise.resolve() : loadScript(EXCELJS); }
 async function exportBomXlsx(b, pl, cls, calc) {
-  try { await loadExcelJs(); } catch (e) { toast('Could not load the Excel writer. Check the internet connection.'); return; }
+  try { await loadExcelJs(); } catch (e) { toast('Could not load the Excel writer (vendor/exceljs-4.4.0.min.js is missing).'); return; }
   const C = {red: 'FFDA291C', black: 'FF000000', white: 'FFFFFFFF', lg: 'FFF0F0F0', text: 'FF464646', text2: 'FF646464', border: 'FFC8C8C8', green: 'FF3CB17E', redT1: 'FFFBE9E8'};
   const FONT = 'Arial', // brand fallback: Inter is not installed on most machines
    MONEY = '"$"#,##0.00', DELTA = '+"$"#,##0.00;-"$"#,##0.00;"$"0.00', PCT = '0.0%';
@@ -1126,6 +1139,15 @@ document.addEventListener('keydown', e => { if (e.key === '/' && document.active
 $('#disc').value = discount || '';
 $('#disc').addEventListener('input', e => { discount = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)); localStorage.setItem('ftnt-plv-disc', discount); if (active) renderContent(); });
 $('#addbtn').onclick = () => $('#file').click();
+$('#cleardata').onclick = async e => {
+  e.preventDefault();
+  if (!confirm('Delete every price list and BOM saved by this page in this browser? Your Excel files are not touched. This cannot be undone.')) return;
+  try { if (dbConn) (await dbConn).close(); } catch (err) {}
+  dbConn = null;
+  await new Promise(r => { const q = indexedDB.deleteDatabase(DB_NAME); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+  for (const k of Object.keys(localStorage)) if (k.startsWith('ftnt-plv-')) localStorage.removeItem(k);
+  location.reload();
+};
 $('#file').onchange = e => { handleFile(e.target.files[0]); e.target.value = ''; };
 $('#genbtn').onclick = e => { e.stopPropagation(); $('#gen').classList.toggle('open'); };
 document.addEventListener('click', e => { if (!$('#gen').contains(e.target)) $('#gen').classList.remove('open'); });
