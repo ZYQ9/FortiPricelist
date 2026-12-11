@@ -2,7 +2,7 @@
 
 A web page for working with the Fortinet price list spreadsheet.
 
-**Use it:** https://zyq9.github.io/FortiPricelist/
+**Use it:** https://fortipricelist.com/
 
 Open the page in Chrome or Edge and drop a Fortinet price list (.xlsx) onto it.
 
@@ -17,6 +17,7 @@ Open the page in Chrome or Edge and drop a Fortinet price list (.xlsx) onto it.
 
 - The spreadsheet is read inside your browser. It is never uploaded, and this site has no server that could receive it.
 - Price lists and BOMs are saved only in your browser's local storage (IndexedDB and localStorage) for this site. Other people using the page cannot see them.
+- The site has its own domain, so no other website shares its browser storage.
 - The page carries a Content Security Policy that blocks it from sending data anywhere (`connect-src 'none'`, `form-action 'none'`) and from loading code from any other site. The spreadsheet libraries are bundled in `vendor/` instead of loaded from a CDN.
 - **Clear my saved data** at the bottom of the page deletes everything the page has saved in your browser.
 - No pricing data is stored in this repository. Price list files are excluded by `.gitignore`.
