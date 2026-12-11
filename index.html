@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'; media-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>Fortinet Price List Viewer</title>
+<title>FortiPricelist</title>
 <style>
 :root{
   --red:#DA291C;--red-dk:#B82217;--red-t1:#FBE9E8;--black:#000;--white:#fff;--lg:#F0F0F0;
@@ -143,6 +143,7 @@ tr.picked td{background:#FDF3F2 !important}
 .add{border:1px solid var(--border);background:#fff;color:var(--red);border-radius:4px;width:18px;height:18px;line-height:14px;padding:0;font-size:14px;font-weight:700;margin-left:4px;vertical-align:-3px}
 .add:hover{background:var(--red);border-color:var(--red);color:#fff}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:17px}
+.badge[hidden]{display:none}
 .views button.on .badge{background:#fff;color:#000}
 .bomtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .bomtop input[type=text]{font:inherit;border:1px solid var(--border);border-radius:6px;padding:7px 10px;min-width:260px}
@@ -167,7 +168,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
 </head>
 <body>
 <header>
-  <h1 id="apptitle">Fortinet <span>Price List</span></h1>
+  <h1 id="apptitle">Forti<span>Pricelist</span></h1>
   <div class="views" id="views"><button data-view="browse" class="on">Browse</button><button data-view="compare" title="Add at least two price lists to compare them">Compare</button><button data-view="bom">BOM<span class="badge" id="bombadge" hidden>0</span></button></div>
   <input id="search" type="search" placeholder="Search SKU, model, or description (e.g. 70G UTP 3 year)" autocomplete="off" disabled>
   <div class="listinfo" id="listinfo"></div>
@@ -1028,7 +1029,7 @@ async function exportBomXlsx(b, pl, cls, calc) {
   const thin = {style: 'thin', color: {argb: C.border}};
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Fortinet Price List Viewer'; wb.created = new Date();
+  wb.creator = 'FortiPricelist'; wb.created = new Date();
   const ws = wb.addWorksheet('BOM', {properties: {tabColor: {argb: C.red}}});
   const nCols = 10 + cls.length * 3, lastCol = ws.getColumn(nCols).letter;
   ws.columns = [{width: 6}, {width: 24}, {width: 62}, {width: 26}, {width: 11}, {width: 7}, {width: 14}, {width: 9}, {width: 14}, {width: 15}, ...cls.flatMap(() => [{width: 15}, {width: 16}, {width: 14}])];
