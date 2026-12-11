@@ -86,8 +86,6 @@ td.p{text-align:right;white-space:nowrap}
 .pill{display:inline-block;font-size:10.5px;font-weight:600;border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 .pill.type{background:var(--lg);color:var(--text2)}
 .pill.new{background:var(--green-t1);color:#1f7a52}
-.pill.prev{background:#EFE7F8;color:#6a43a3;border:0;cursor:pointer;font-family:inherit}
-.pill.prev:hover,.pill.prev.on{background:#9063CD;color:#fff}
 .pvtext{font-size:12px;color:var(--text2);margin-top:4px;padding:4px 8px;border-left:3px solid #9063CD;background:#F7F3FC;border-radius:0 4px 4px 0}
 .pill.cat{background:var(--blue-t1);color:#1d5fae}
 .note{color:var(--text2);font-size:11.5px;margin-top:3px;font-style:italic}
@@ -619,7 +617,6 @@ function hwAnchors(all) {
   }
   return anchorCache.get(all);
 }
-let pvSeq = 0;
 function pivot(rs) {
   const map = new Map(), terms = new Set();
   for (const r of rs) {
@@ -644,11 +641,7 @@ function pivot(rs) {
     const long = r.type === 'HW' && r.offering.length > 90;
     const eskus = [...e.cells.values()].map(x => x.sku);
     const pv = ([...e.cells.values()].find(x => x.prev) || {}).prev;
-    const pvId = pv ? 'pv' + (++pvSeq) : '';
-    const qt = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
-    const pvOpen = pv && qt.length && !qt.every(t => r.hay0.includes(t)); // matched only through the old name
-    const pvHtml = pv ? `<button class="pill prev${pvOpen ? ' on' : ''}" data-pv="${pvId}" title="Previously called: ${esc(pv.item)} (${esc(shortName(pv.list))}). Click to show.">Previously called</button>` : '';
-    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}${pvHtml}</div>${pv ? `<div class="pvtext" id="${pvId}" ${pvOpen ? '' : 'hidden'}><b>Previously called</b> (${esc(shortName(pv.list))}): ${hl(pv.offering)}</div>` : ''}
+    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}</div>${pv ? `<div class="pvtext" title="Description in ${esc(shortName(pv.list))}"><b>Previously called:</b> ${hl(pv.offering)}</div>` : ''}
       ${long ? `<div class="d">${hl(r.offering)}</div>` : ''}${note && !/call for availability/i.test(note) ? `<div class="note">${esc(note)}</div>` : ''}</td>`;
     for (const t of tcols) {
       const x = e.cells.get(t);
@@ -1167,7 +1160,6 @@ document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
   view = b.dataset.view; renderViews(); renderView();
   $('#content').scrollTop = 0;
 });
-document.addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; const el = document.getElementById(b.dataset.pv); if (el) { el.hidden = !el.hidden; b.classList.toggle('on', !el.hidden); } });
 document.addEventListener('change', e => {
   const cb = e.target.closest('[data-pick]'); if (!cb) return;
   const skus = cb.dataset.pick.split(' ');
