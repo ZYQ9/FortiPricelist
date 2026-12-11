@@ -167,7 +167,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
 </head>
 <body>
 <header>
-  <h1>Fortinet <span>Price List</span></h1>
+  <h1 id="apptitle">Fortinet <span>Price List</span></h1>
   <div class="views" id="views"><button data-view="browse" class="on">Browse</button><button data-view="compare" title="Add at least two price lists to compare them">Compare</button><button data-view="bom">BOM<span class="badge" id="bombadge" hidden>0</span></button></div>
   <input id="search" type="search" placeholder="Search SKU, model, or description (e.g. 70G UTP 3 year)" autocomplete="off" disabled>
   <div class="listinfo" id="listinfo"></div>
@@ -181,7 +181,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
   <nav id="nav" hidden></nav>
   <div id="content"></div>
 </main>
-<footer><span id="foot">Files are parsed in this browser and kept in its local storage. Nothing is uploaded anywhere.</span> <a href="#" id="cleardata" title="Delete every price list and BOM this page has saved in this browser">Clear my saved data</a></footer>
+<footer><span id="foot">Files are parsed in this browser and kept in its local storage. Nothing is uploaded anywhere.</span> <span id="appver" style="margin-left:10px"></span><a href="#" id="cleardata" title="Delete every price list and BOM this page has saved in this browser">Clear my saved data</a></footer>
 <div id="overlay"><div>Drop the price list to load it</div></div>
 <div id="busy"><div class="spin"></div><div id="busymsg">Reading price list…</div></div>
 <div id="toast"></div>
@@ -193,8 +193,8 @@ const SHEETJS = new URL('vendor/xlsx-0.20.3.full.min.js', location.href).href;
 const DB_NAME = 'ftnt-pricelist-viewer', STORE = 'lists';
 const FG_HW = 'FortiGate & FortiWiFi Hardware', FG_VM = 'FortiGate-VM & Services';
 const TERM_LABEL = t => t == null ? 'Price' : (t % 12 === 0 ? (t/12) + ' Yr' : t + ' Mo');
+const APP_VERSION = '1.1', APP_DATE = 'Dec 11, 2026', APP_NOTE = "SKUs follow the price list's row order";
 const TYPE_ORDER = ['HW','SW','SW-SUB','SaaS','Service'];
-const IDENT_ORDER = ['FortiGate','FortiWiFi','Bundle','Bundle Renewal','FortiGuard','FortiCare','FortiGate Cloud','FortiCloud','PRMA','PRMA Secure RMA Service'];
 // Section name -> extra lowercase keys used to match "Related Products" in the Ordering Guides tab
 const SECTION_KEYS = {
   [FG_HW]: ['fortigate','fortiwifi','fortiguard'],
@@ -390,7 +390,10 @@ function sectionOf(fam) {
   if (fam === 'VDOM') return 'VDOM & ADOM';
   return fam;
 }
+// FortiGate-as-a-Service rows name the model as "FGaaS Service -91G" or "FGaaS Service-901G".
+const FGAAS_RE = /^FGaaS Service\s*-\s*(\d+[A-Z][A-Z0-9]*)\b/;
 function modelOf(item) {
+  const fg = FGAAS_RE.exec(String(item)); if (fg) return 'FortiGate-' + fg[1];
   const tok = String(item).split(/\s+/)[0] || '';
   if (/^(Forti\w*|FG|FWF|FAZ|FMG|FSW|FAP)-[A-Za-z0-9]/.test(tok) && /\d|VM|CNF/.test(tok)) return tok.replace(/[,;:]$/, '');
   return null;
@@ -398,15 +401,16 @@ function modelOf(item) {
 function offeringOf(item, model) {
   let s = String(item);
   if (model && s.startsWith(model)) s = s.slice(model.length);
+  else if (FGAAS_RE.test(s)) s = 'FGaaS: ' + s.replace(FGAAS_RE, '').replace(/^[\s\-,:]+/, '');
   s = s.replace(/\b\d+\s*(Years?|Yrs?|Months?|Mos?)\b/ig, '').replace(/\s{2,}/g, ' ').replace(/^[\s\-,:]+/, '').trim();
   return s || String(item);
 }
-function enrich(r) {
+function enrich(r, idx) { // idx = the row's position in the price list; callers must pass it
   const [sku, item, fam, prod, type, ident, price, cat, term, comments, short, pillar] = r;
   const model = modelOf(item);
   const termN = typeof term === 'number' ? term : (term && !isNaN(+term) ? +term : null);
   const o = {sku, item: String(item), fam, prod: String(prod), type, ident, price, cat, term: termN, comments: String(comments), short, pillar,
-    section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model)};
+    section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model), idx};
   o.hay = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + ident + ' ' + type).toLowerCase();
   return o;
 }
@@ -416,7 +420,7 @@ function activate(rec) {
   active = rec;
   for (const id of [...enrichedCache.keys()]) if (!lists.some(l => l.id === id)) { enrichedCache.delete(id); skuMaps.delete(id); groupMaps.delete(id); }
   diffCache = {key: null, entries: null};
-  rows = enrichedCache.get(rec.id) || rec.rows.map(enrich);
+  rows = enrichedCache.get(rec.id) || rec.rows.map((r, i) => enrich(r, i));
   enrichedCache.set(rec.id, rows);
   const by = new Map();
   for (const r of rows) { if (!by.has(r.section)) by.set(r.section, []); by.get(r.section).push(r); }
@@ -585,21 +589,32 @@ function openCard(el, force) {
   el.classList.add('open'); wireSkus(body);
 }
 
+// First hardware row of each model, over all rows of the list (not only the rows a search or filter shows).
+const anchorCache = new WeakMap();
+function hwAnchors(all) {
+  if (!anchorCache.has(all)) {
+    const m = new Map();
+    for (const r of all) if (r.type === 'HW' && !(m.get(r.model) <= r.idx)) m.set(r.model, r.idx);
+    anchorCache.set(all, m);
+  }
+  return anchorCache.get(all);
+}
 function pivot(rs) {
   const map = new Map(), terms = new Set();
   for (const r of rs) {
     const k = r.ident + '|' + r.type + '|' + r.offering.toLowerCase();
-    if (!map.has(k)) map.set(k, {r, cells: new Map()});
+    if (!map.has(k)) map.set(k, {r, cells: new Map(), idx: r.idx});
     const e = map.get(k); let t = r.term;
     terms.add(t);
     if (e.cells.has(t)) { // duplicate, keep as its own row
-      const k2 = k + '|' + r.sku; map.set(k2, {r, cells: new Map([[t, r]])});
-    } else e.cells.set(t, r);
+      const k2 = k + '|' + r.sku; map.set(k2, {r, cells: new Map([[t, r]]), idx: r.idx});
+    } else { e.cells.set(t, r); if (r.idx < e.idx) e.idx = r.idx; }
   }
+  // Price list row order. Rows from the model's first hardware row onward come first; rows earlier
+  // in the file (for example the FGaaS FC1- SKUs) follow, also in file order. No hardware: file order only.
+  const anchor = rs.length ? (hwAnchors(rows).get(rs[0].model) ?? -Infinity) : -Infinity;
   const tcols = [...terms].sort((a, b) => (a ?? -1) - (b ?? -1));
-  const entries = [...map.values()].sort((a, b) =>
-    TYPE_ORDER.indexOf(a.r.type) - TYPE_ORDER.indexOf(b.r.type) ||
-    rankIdent(a.r.ident) - rankIdent(b.r.ident) || a.r.offering.localeCompare(b.r.offering));
+  const entries = [...map.values()].sort((a, b) => (a.idx < anchor) - (b.idx < anchor) || a.idx - b.idx);
   const inBom = bomSkuSet();
   let h = `<table><thead><tr><th class="ck" title="Tick to add to the BOM">BOM</th><th>Offering</th>${tcols.map(t => `<th class="p">${TERM_LABEL(t)}</th>`).join('')}</tr></thead><tbody>`;
   for (const e of entries) {
@@ -617,7 +632,6 @@ function pivot(rs) {
   }
   return h + '</tbody></table>';
 }
-const rankIdent = i => { const n = IDENT_ORDER.indexOf(i); return n < 0 ? 99 : n; };
 const net = p => discount > 0 && typeof p === 'number' ? p * (1 - discount / 100) : p;
 function priceHtml(p) {
   if (typeof p !== 'number') return `<span class="price">${esc(p ?? '')}</span>`;
@@ -635,7 +649,7 @@ new MutationObserver(() => wireSkus($('#content'))).observe(document.getElementB
 
 /* ---------- compare ---------- */
 const enrichedCache = new Map();
-function enrichedOf(l) { if (!enrichedCache.has(l.id)) enrichedCache.set(l.id, l === active ? rows : l.rows.map(enrich)); return enrichedCache.get(l.id); }
+function enrichedOf(l) { if (!enrichedCache.has(l.id)) enrichedCache.set(l.id, l === active ? rows : l.rows.map((r, i) => enrich(r, i))); return enrichedCache.get(l.id); }
 let diffCache = {key: null, entries: null};
 function computeDiff(oldL, newL) {
   const key = oldL.id + '>' + newL.id;
@@ -1156,6 +1170,9 @@ window.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includ
 window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#overlay').classList.remove('show'); } });
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#overlay').classList.remove('show'); handleFile(e.dataTransfer.files[0]); });
+
+$('#apptitle').title = `FortiPricelist v${APP_VERSION} (${APP_DATE}): ${APP_NOTE}`;
+$('#appver').textContent = 'v' + APP_VERSION;
 
 /* ---------- start ---------- */
 (async () => {
