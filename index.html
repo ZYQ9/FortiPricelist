@@ -272,7 +272,7 @@ const curDisc = () => +curBom().discount || 0;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => (typeof v === 'number' && isFinite(v)) ? '$' + v.toLocaleString('en-US', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}) : esc(v ?? '');
-const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); };
+const toast = (m, ms = 1600) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); };
 const busy = (on, msg) => { $('#busy').classList.toggle('show', on); if (msg) $('#busymsg').textContent = msg; };
 
 /* ---------- IndexedDB ---------- */
@@ -899,6 +899,11 @@ function migrateLines() {
 // Add the offering that contains this SKU. useSkuTerm: keep the term of that exact SKU (typed or pasted).
 function addLine(sku, qty = 1, useSkuTerm = false, quiet = false) {
   const f = findSku(sku); if (!f) return false;
+  const oc = opticClass(f.r);
+  if (oc) { const bp = bomPorts(curBom().lines);
+    if (bp.known && !bp.takes.has(oc)) {
+      toast(`${f.r.sku} not added: no hardware in this BOM has a port for ${optLabel(oc)} optics (it has ${[...new Set(bp.models.flatMap(m => m.p.own))].map(optLabel).join(', ') || 'copper ports only'}).`, 6000);
+      return null; } }
   const skus = {...groupIndex(f.l).get(f.r.sku)};
   const b = curBom(), ex = b.lines.find(x => lineHas(x, [f.r.sku]));
   const term = useSkuTerm ? tkey(f.r.term) : pickTerm(Object.keys(skus));
@@ -929,6 +934,29 @@ const lineTitle = r => r ? (r.model !== 'General / other' && !r.offering.startsW
 const OPTICS = [ // most specific first
   ['QSFP-DD', /QSFP-?DD/i, '400GE QSFP-DD'], ['QSFP56', /QSFP56/i, '200GE QSFP56'], ['QSFP28', /QSFP28/i, '100GE QSFP28'],
   ['QSFP+', /QSFP\+/i, '40GE QSFP+'], ['SFP28', /(?<!Q)SFP28/i, '25GE SFP28'], ['SFP+', /(?<!Q)SFP\+/i, '10GE SFP+'], ['SFP', /(?<!Q)SFP(?![+\d])/i, '1GE SFP']];
+// Which optic classes each port type accepts (a port takes its own class and slower optics of the same form factor).
+const PORT_TAKES = {'SFP': ['SFP'], 'SFP+': ['SFP+', 'SFP'], 'SFP28': ['SFP28', 'SFP+', 'SFP'], 'QSFP+': ['QSFP+'], 'QSFP28': ['QSFP28', 'QSFP+'],
+  'QSFP56': ['QSFP56', 'QSFP28', 'QSFP+'], 'QSFP-DD': ['QSFP-DD', 'QSFP56', 'QSFP28', 'QSFP+']};
+const optLabel = k => (OPTICS.find(o => o[0] === k) || [, , k])[2];
+function opticClass(r) { // null unless r is a transceiver or DAC/breakout cable
+  if (!r || r.ident !== 'Accessories' || !(/TRAN|CABLE/.test(r.sku) || /transceiver|direct attach/i.test(r.item))) return null;
+  let best = null; for (const [k, re] of OPTICS) { const m = re.exec(r.item + ' ' + (r.vdesc || '')); if (m && (!best || m.index < best.i)) best = {k, i: m.index}; }
+  return best && best.k;
+}
+function portsOf(r) { // optic classes the hardware's ports accept; null when no list has its port details
+  const plain = r.sku.replace(/-BDL-.*$/, '');
+  for (const l of sortLists()) { const m = skuMap(l), x = m.get(plain) || m.get(r.sku); if (x && x.vdesc) {
+    const own = OPTICS.filter(([, re]) => re.test(x.vdesc)).map(o => o[0]);
+    return {own, takes: new Set(own.flatMap(k => PORT_TAKES[k])), desc: x.vdesc}; } }
+  return null;
+}
+function bomPorts(lines) { // what the hardware already in the BOM can take
+  const takes = new Set(), models = []; let known = false;
+  for (const line of lines) { const f = findSku(lineSku(line)); const r = f && f.r;
+    if (!r || r.type !== 'HW' || r.ident === 'Accessories') continue;
+    const p = portsOf(r); if (!p) continue; known = true; models.push({r, p}); p.takes.forEach(k => takes.add(k)); }
+  return {known, takes, models};
+}
 const hwKey = sku => { const m = /^([A-Z]+)-(\d+[A-Z]+)/.exec(sku || ''); return m ? m[1] + m[2] : null; }; // FG-91G-BDL-809-12 -> FG91G
 const MENT = /(?<![A-Z0-9])(F[A-Z]{1,3})-?(\d{2,4}[A-Z]{0,2})((?:\/\d{2,4}[A-Z]{0,2})*)/g; // FG-400/401F, SP-FG400F-PS, FAP-224E
 function mentionedModels(text) {
@@ -953,8 +981,7 @@ function accIndex(l) {
     if (g.rows.length > 1) continue; // index each regional group once
     const text = r.sku + ' ' + r.item + ' ' + (r.vdesc || '');
     if (/TRAN|CABLE/.test(r.sku) || /transceiver|direct attach/i.test(r.item)) {
-      let best = null; for (const [k, re] of OPTICS) { const m = re.exec(r.item + ' ' + (r.vdesc || '')); if (m && (!best || m.index < best.i)) best = {k, i: m.index}; }
-      if (best) { if (!optics.has(best.k)) optics.set(best.k, []); optics.get(best.k).push(g); }
+      const k = opticClass(r); if (k) { if (!optics.has(k)) optics.set(k, []); optics.get(k).push(g); }
       continue;
     }
     for (const k of mentionedModels(text)) { if (!byModel.has(k)) byModel.set(k, []); byModel.get(k).push(g); }
@@ -993,6 +1020,9 @@ function bomChecks(calc) {
       [...hw, ...licOn].forEach(x => flagged.add(x.i));
     }
   }
+  const bp = bomPorts(calc.map(x => x.line));
+  if (bp.known) calc.forEach((x, i) => { const r = x.p.r || (findSku(x.p.sku) || {}).r, k = opticClass(r);
+    if (k && !bp.takes.has(k)) { warns.push(`<b>No hardware in this BOM takes ${esc(optLabel(k))} optics</b> (line #${i + 1}, ${esc(r.sku)}). The hardware ports take ${esc([...new Set(bp.models.flatMap(m => m.p.own))].map(optLabel).join(', ') || 'copper only')}.`); flagged.add(i); } });
   return {warns, flagged};
 }
 let accOpen = null; const accSub = new Set();
@@ -1003,7 +1033,7 @@ function accessoryPanel(calc, pl) {
     if (!r || r.type !== 'HW' || r.ident === 'Accessories') continue;
     const k = hwKey(r.sku); if (!k || seen.has(k)) continue; seen.add(k);
     const base = skuMap(pl).get(r.sku.replace(/-BDL-.*$/, '')) || r; // ports come from the plain hardware SKU
-    models.push({k, r, desc: base.vdesc || r.vdesc || ''});
+    models.push({k, r, ports: portsOf(r)});
   }
   if (!models.length) return '';
   const row = g => {
@@ -1012,16 +1042,17 @@ function accessoryPanel(calc, pl) {
     return `<label class="accrow ${on ? 'picked' : ''}"><input type="checkbox" data-acc="${esc(cur.sku)}" ${on ? 'checked' : ''}><span class="t">${esc(cur.item)}<span class="sku">${esc(cur.sku)}</span></span>${sel}<span class="p">${money(cur.price)}</span></label>`;
   };
   const sub = (id, title, gs) => `<details class="accsub" data-accsub="${id}" ${accSub.has(id) ? 'open' : ''}><summary>${title} <span class="n">${gs.length}</span></summary>${gs.map(row).join('')}</details>`;
-  const body = models.map(({k, r, desc}) => {
+  const body = models.map(({k, r, ports: pp}) => {
+    const desc = pp ? pp.desc : '';
     const fam = r.model.split('-')[0].toLowerCase();
     const own = ix.byModel.get(k) || [], gen = (ix.byFamily.get(fam) || []).filter(g => !own.includes(g));
-    const ports = OPTICS.filter(([, re]) => re.test(desc)).map(o => o[0]);
     const portText = desc.split(/,\s*/).filter(t => /SFP/i.test(t)).join(', ');
-    const optList = ix.hasVdesc ? ports : (/^(FG|FWF|FS)\d/.test(k) ? OPTICS.map(o => o[0]) : []);
+    const optList = pp ? OPTICS.map(o => o[0]).filter(c => pp.takes.has(c)) : []; // only optics a port on this model can take
     const parts = [];
     if (own.length) parts.push(sub(k + ':own', 'Made for this model (power supplies, mounts, adapters, spares)', own));
     if (gen.length) parts.push(sub(k + ':gen', `For all ${esc(r.model.split('-')[0])} models`, gen));
-    for (const o of optList) { const gs = ix.optics.get(o) || []; if (gs.length) parts.push(sub(k + ':' + o, `Optics and cables for ${esc(OPTICS.find(z => z[0] === o)[2])} ports`, gs)); }
+    for (const o of optList) { const gs = ix.optics.get(o) || []; if (gs.length) parts.push(sub(k + ':' + o, `${esc(optLabel(o))} optics and cables` + (pp.own.includes(o) ? '' : ` <span class="n">(fit its ${esc(pp.own.filter(p => PORT_TAKES[p].includes(o)).join('/'))} ports)</span>`), gs)); }
+    if (!pp && /^(FG|FWF|FS)\d/.test(k)) parts.push('<div class="none">Optics are hidden because this price list has no port details for this model. Add the price list file again to see optics that fit.</div>');
     return `<div class="accmodel"><div class="h">${esc(r.model)}${portText ? `<span class="ports">${esc(portText)}</span>` : ''}</div>${parts.join('') || '<div class="none">The price list names no accessories for this model. Check its ordering guide.</div>'}</div>`;
   }).join('');
   return `<details class="card accpanel" id="accpanel" ${accOpen ?? true ? 'open' : ''}><summary><b>Does this deal need accessories?</b> <span>Optics and transceivers, rack mount kits, antennas, spare power supplies and power cords for the hardware in this BOM.</span></summary>
@@ -1125,27 +1156,28 @@ function renderBom() {
   c.querySelectorAll('[data-ldisc]').forEach(el => el.onchange = () => { const v = el.value.trim(); b.lines[+el.dataset.ldisc].disc = v === '' ? null : Math.min(100, Math.max(0, +v || 0)); saveBoms(); renderBom(); });
   c.querySelectorAll('[data-del]').forEach(el => el.onclick = () => { b.lines.splice(+el.dataset.del, 1); saveBoms(); renderBom(); });
   const addOne = () => { const s3 = $('#bomsku').value.trim(), q = Math.max(1, Math.round(+$('#bomqty').value || 1)); if (!s3) return;
-    if (addLine(s3, q, true)) $('#bomsku').focus(); else toast(`${s3} is not in any loaded price list`); };
+    const ok = addLine(s3, q, true); if (ok) $('#bomsku').focus(); else if (ok === false) toast(`${s3} is not in any loaded price list`); };
   $('#bomaddbtn').onclick = addOne;
   $('#bomsku').onkeydown = e => { if (e.key === 'Enter') addOne(); };
   $('#bomsku').oninput = e => bomSuggest(e.target.value);
   $('#bompastebtn').onclick = () => { $('#bompaste').hidden = !$('#bompaste').hidden; $('#bompastetxt').focus(); };
   $('#bompasteadd').onclick = () => {
-    let ok = 0; const bad = [];
+    let ok = 0; const bad = [], blocked = [];
     for (const line of $('#bompastetxt').value.split(/\r?\n/)) {
       const toks = line.split(/[\t,;\s]+/).filter(Boolean); if (!toks.length) continue;
       const skuTok = toks.find(t => findSku(t)); const qtyTok = toks.find(t => t !== skuTok && /^\d+$/.test(t));
-      if (skuTok) { addLine(skuTok, qtyTok ? +qtyTok : 1, true, true); ok++; } else bad.push(toks[0]);
+      if (skuTok) { if (addLine(skuTok, qtyTok ? +qtyTok : 1, true, true)) ok++; else blocked.push(skuTok); } else bad.push(toks[0]);
     }
-    toast(`Added ${ok} line${ok === 1 ? '' : 's'}${bad.length ? `, ${bad.length} not found` : ''}`);
+    toast(`Added ${ok} line${ok === 1 ? '' : 's'}${bad.length ? `, ${bad.length} not found` : ''}${blocked.length ? `, ${blocked.length} optics with no matching port` : ''}`);
     renderBom();
+    if (blocked.length) c.insertAdjacentHTML('afterbegin', `<div class="err"><b>Not added, because no hardware in this BOM has a port for them:</b> ${blocked.map(esc).join(', ')}. Add the hardware first, or check the optic type.</div>`);
     if (bad.length) c.insertAdjacentHTML('afterbegin', `<div class="err"><b>Not found in any loaded price list:</b> ${bad.map(esc).join(', ')}</div>`);
   };
   $('#bomxlsx').onclick = () => exportBomXlsx(b, pl, cls, calc);
   const ap = $('#accpanel');
   if (ap) {
     ap.addEventListener('toggle', e => { if (e.target === ap) accOpen = ap.open; else if (e.target.dataset.accsub) e.target.open ? accSub.add(e.target.dataset.accsub) : accSub.delete(e.target.dataset.accsub); }, true);
-    ap.querySelectorAll('[data-acc]').forEach(el => el.onchange = () => { if (el.checked) addLine(el.dataset.acc, 1, true, true); else removeLinesFor([el.dataset.acc]); saveBoms(); renderBom(); });
+    ap.querySelectorAll('[data-acc]').forEach(el => el.onchange = () => { if (el.checked) addLine(el.dataset.acc, 1, true); else removeLinesFor([el.dataset.acc]); saveBoms(); renderBom(); });
     ap.querySelectorAll('[data-accreg]').forEach(el => el.onchange = () => { const cb = el.closest('.accrow').querySelector('[data-acc]');
       if (cb.checked) { const line = b.lines.find(l => lineHas(l, [cb.dataset.acc])); if (line) { line.skus = {once: el.value}; line.term = 'once'; saveBoms(); } }
       renderBom(); });
@@ -1291,7 +1323,7 @@ document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
 document.addEventListener('change', e => {
   const cb = e.target.closest('[data-pick]'); if (!cb) return;
   const skus = cb.dataset.pick.split(' ');
-  if (cb.checked) addLine(skus[0], 1, !!cb.dataset.exact); else removeLinesFor(skus);
+  if (cb.checked) { if (!addLine(skus[0], 1, !!cb.dataset.exact)) cb.checked = false; } else removeLinesFor(skus);
   const tr = cb.closest('tr'); if (tr) tr.classList.toggle('picked', cb.checked);
 });
 let qt;
