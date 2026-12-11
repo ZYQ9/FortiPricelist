@@ -173,7 +173,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
   <input id="search" type="search" placeholder="Search SKU, model, or description (e.g. 70G UTP 3 year)" autocomplete="off" disabled>
   <div class="listinfo" id="listinfo"></div>
   <div class="spacer"></div>
-  <label class="disc" title="Optional. Shows a net price under each list price.">Discount <input id="disc" type="number" min="0" max="100" step="0.5" placeholder="0">%</label>
+  <label class="disc">Discount <input id="disc" type="number" min="0" max="100" step="0.5" placeholder="0">%</label>
   <div class="gen" id="gen"><button class="btn" id="genbtn" disabled>Ordering guides ▾</button><div class="gen-menu" id="genmenu"></div></div>
   <button class="btn primary" id="addbtn">Add price list</button>
   <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
@@ -253,7 +253,8 @@ let sections = [];       // [{name, rows, keys}]
 let curSection = null, query = '', typeFilter = new Set(), seriesFilter = new Set();
 let view = 'browse';
 const cmp = {oldId: null, newId: null, kind: 'price', section: null, hideRounding: true, sort: 'kind', dir: 1, limit: 500};
-let discount = parseFloat(localStorage.getItem('ftnt-plv-disc') || '0') || 0;
+// The Browse discount and the current BOM's discount are one setting.
+const curDisc = () => +curBom().discount || 0;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -492,6 +493,7 @@ function renderViews() {
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   $('#listinfo').style.display = view === 'browse' ? '' : 'none';
   $('#disc').parentElement.style.display = view === 'browse' ? '' : 'none';
+  syncDiscInput();
   updateBomBadge();
 }
 
@@ -633,10 +635,10 @@ function pivot(rs) {
   }
   return h + '</tbody></table>';
 }
-const net = p => discount > 0 && typeof p === 'number' ? p * (1 - discount / 100) : p;
+const net = p => curDisc() > 0 && typeof p === 'number' ? p * (1 - curDisc() / 100) : p;
 function priceHtml(p) {
   if (typeof p !== 'number') return `<span class="price">${esc(p ?? '')}</span>`;
-  return discount > 0 ? `<div class="price">${money(net(p))}</div><div class="list">${money(p)}</div>` : `<div class="price">${money(p)}</div>`;
+  return curDisc() > 0 ? `<div class="price">${money(net(p))}</div><div class="list">${money(p)}</div>` : `<div class="price">${money(p)}</div>`;
 }
 function hl(s) {
   s = esc(s); if (!query) return s;
@@ -1151,8 +1153,15 @@ document.addEventListener('change', e => {
 let qt;
 $('#search').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); if (view === 'bom') { view = 'browse'; renderViews(); } if (view === 'compare') { cmp.limit = 500; renderCompare(); return; } if (query) curSection = '__search'; renderNav(); renderContent(); }, 180); });
 document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#search').focus(); } });
-$('#disc').value = discount || '';
-$('#disc').addEventListener('input', e => { discount = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)); localStorage.setItem('ftnt-plv-disc', discount); if (active) renderContent(); });
+function syncDiscInput() {
+  const el = $('#disc'), b = curBom();
+  if (document.activeElement !== el) el.value = curDisc() || '';
+  el.parentElement.title = `Shows a net price under each list price. This is also the discount of the BOM "${b.name}", so it carries over to the BOM tab.`;
+}
+// Earlier versions kept the Browse discount separately; move it onto the current BOM once.
+(() => { const old = parseFloat(localStorage.getItem('ftnt-plv-disc')); if (old > 0 && !curDisc()) { curBom().discount = old; saveBoms(); } localStorage.removeItem('ftnt-plv-disc'); })();
+syncDiscInput();
+$('#disc').addEventListener('input', e => { curBom().discount = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)); saveBoms(); if (active) renderContent(); });
 $('#addbtn').onclick = () => $('#file').click();
 $('#cleardata').onclick = async e => {
   e.preventDefault();
