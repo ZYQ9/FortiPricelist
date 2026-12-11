@@ -200,7 +200,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
 <div id="busy"><div class="spin"></div><div id="busymsg">Reading price list…</div></div>
 <div id="toast"></div>
 
-<script src="optics-data.js"></script>
+<script src="optics-data.js?v=1c48973cb1"></script>
 <script>
 /* ---------- constants ---------- */
 // Libraries are bundled in ./vendor so the page never loads code from a third party.
@@ -995,14 +995,14 @@ function portGroups(r) {
 }
 // Do the optics fit in the ports? Fastest optics take ports first, each into the port type that accepts the fewest classes.
 function capacityCheck(calc) {
-  const supply = [], who = []; let unknown = false;
+  const supply = [], who = new Map(); let unknown = false;
   for (const x of calc) { const r = x.p.r || (findSku(x.p.sku) || {}).r;
     if (!r || r.type !== 'HW' || r.ident === 'Accessories') continue;
     const g = portGroups(r);
     if (!g) { const p = portsOf(r); if (p && (p.mode === 'list' || p.own.length)) unknown = true; continue; }
     if (!g.length) continue;
     for (const [n, takes] of g) supply.push({left: n * x.line.qty, takes});
-    who.push(`${r.model} × ${x.line.qty}`); }
+    who.set(r.model, (who.get(r.model) || 0) + +x.line.qty); }
   const demand = new Map(); // class -> {n, lines}
   calc.forEach((x, i) => { const r = x.p.r || (findSku(x.p.sku) || {}).r; if (!isOptic(r)) return; const c = opticClass(r); if (!c) return;
     if (!demand.has(c)) demand.set(c, {n: 0, lines: []}); const d = demand.get(c); d.n += +x.line.qty; d.lines.push(i); });
@@ -1011,7 +1011,7 @@ function capacityCheck(calc) {
   for (const [c] of OPTICS) { const d = demand.get(c); if (!d) continue;
     let need = d.n;
     for (const s of supply.filter(s => s.takes.has(c)).sort((a, b) => a.takes.size - b.takes.size)) { const t = Math.min(s.left, need); s.left -= t; need -= t; if (!need) break; }
-    if (need > 0) { const ports = supply.filter(s => s.takes.has(c)); short.push({c, have: d.n, over: need, lines: d.lines, who}); } }
+    if (need > 0) short.push({c, have: d.n, over: need, lines: d.lines, who: [...who].map(([m, q]) => `${m} × ${q}`)}); }
   return short;
 }
 const whyNot = (bp, r) => bp.models.map(m => `${m.r.model}: ${m.p.mode === 'list' ? 'not in its supported list (' + (m.p.src && m.p.src.title || 'datasheet') + ')' : 'ports take ' + (m.p.own.map(optLabel).join(', ') || 'none')}`).join('; ');
