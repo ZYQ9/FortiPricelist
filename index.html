@@ -86,6 +86,9 @@ td.p{text-align:right;white-space:nowrap}
 .pill{display:inline-block;font-size:10.5px;font-weight:600;border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 .pill.type{background:var(--lg);color:var(--text2)}
 .pill.new{background:var(--green-t1);color:#1f7a52}
+.pill.prev{background:#EFE7F8;color:#6a43a3;border:0;cursor:pointer;font-family:inherit}
+.pill.prev:hover,.pill.prev.on{background:#9063CD;color:#fff}
+.pvtext{font-size:12px;color:var(--text2);margin-top:4px;padding:4px 8px;border-left:3px solid #9063CD;background:#F7F3FC;border-radius:0 4px 4px 0}
 .pill.cat{background:var(--blue-t1);color:#1d5fae}
 .note{color:var(--text2);font-size:11.5px;margin-top:3px;font-style:italic}
 mark{background:#FFE7A3;color:inherit;padding:0}
@@ -413,17 +416,31 @@ function enrich(r, idx) { // idx = the row's position in the price list; callers
   const termN = typeof term === 'number' ? term : (term && !isNaN(+term) ? +term : null);
   const o = {sku, item: String(item), fam, prod: String(prod), type, ident, price, cat, term: termN, comments: String(comments), short, pillar,
     section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model), idx};
-  o.hay = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + ident + ' ' + type).toLowerCase();
+  o.hay = o.hay0 = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + ident + ' ' + type).toLowerCase();
   return o;
 }
 function sortLists() { return lists.sort((a, b) => (b.effective || '').localeCompare(a.effective || '') || b.uploadedAt - a.uploadedAt); }
 
+// Mark SKUs whose description changed since the previous price list (the next older one).
+// The old wording is also added to the search text, so searching the old name still finds the SKU.
+const normDesc = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+function markRenamed() {
+  const sorted = sortLists(), i = sorted.findIndex(l => l.id === active.id);
+  const prevL = i >= 0 ? sorted[i + 1] : null;
+  const pm = prevL ? skuMap(prevL) : null;
+  for (const r of rows) {
+    const o = pm && pm.get(r.sku);
+    if (o && normDesc(o.item) !== normDesc(r.item)) { r.prev = {item: o.item, offering: o.offering, list: prevL}; r.hay = r.hay0 + ' ' + o.item.toLowerCase(); }
+    else if (r.prev) { r.prev = null; r.hay = r.hay0; }
+  }
+}
 function activate(rec) {
   active = rec;
   for (const id of [...enrichedCache.keys()]) if (!lists.some(l => l.id === id)) { enrichedCache.delete(id); skuMaps.delete(id); groupMaps.delete(id); }
   diffCache = {key: null, entries: null};
   rows = enrichedCache.get(rec.id) || rec.rows.map((r, i) => enrich(r, i));
   enrichedCache.set(rec.id, rows);
+  markRenamed();
   const by = new Map();
   for (const r of rows) { if (!by.has(r.section)) by.set(r.section, []); by.get(r.section).push(r); }
   sections = [...by.entries()].map(([name, rs]) => ({name, rows: rs, fams: new Set(rs.map(r => r.fam))}))
@@ -602,6 +619,7 @@ function hwAnchors(all) {
   }
   return anchorCache.get(all);
 }
+let pvSeq = 0;
 function pivot(rs) {
   const map = new Map(), terms = new Set();
   for (const r of rs) {
@@ -625,7 +643,12 @@ function pivot(rs) {
     const note = r.comments && !/^(new product\/?\s*)?call for availability$|^new product\/ call for availability$/i.test(r.comments.trim()) ? r.comments : '';
     const long = r.type === 'HW' && r.offering.length > 90;
     const eskus = [...e.cells.values()].map(x => x.sku);
-    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}</div>
+    const pv = ([...e.cells.values()].find(x => x.prev) || {}).prev;
+    const pvId = pv ? 'pv' + (++pvSeq) : '';
+    const qt = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const pvOpen = pv && qt.length && !qt.every(t => r.hay0.includes(t)); // matched only through the old name
+    const pvHtml = pv ? `<button class="pill prev${pvOpen ? ' on' : ''}" data-pv="${pvId}" title="Previously called: ${esc(pv.item)} (${esc(shortName(pv.list))}). Click to show.">Previously called</button>` : '';
+    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}${pvHtml}</div>${pv ? `<div class="pvtext" id="${pvId}" ${pvOpen ? '' : 'hidden'}><b>Previously called</b> (${esc(shortName(pv.list))}): ${hl(pv.offering)}</div>` : ''}
       ${long ? `<div class="d">${hl(r.offering)}</div>` : ''}${note && !/call for availability/i.test(note) ? `<div class="note">${esc(note)}</div>` : ''}</td>`;
     for (const t of tcols) {
       const x = e.cells.get(t);
@@ -1144,6 +1167,7 @@ document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
   view = b.dataset.view; renderViews(); renderView();
   $('#content').scrollTop = 0;
 });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; const el = document.getElementById(b.dataset.pv); if (el) { el.hidden = !el.hidden; b.classList.toggle('on', !el.hidden); } });
 document.addEventListener('change', e => {
   const cb = e.target.closest('[data-pick]'); if (!cb) return;
   const skus = cb.dataset.pick.split(' ');
