@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fortinet Price List Viewer</title>
+<style>
+:root{
+  --red:#DA291C;--red-dk:#B82217;--red-t1:#FBE9E8;--black:#000;--white:#fff;--lg:#F0F0F0;
+  --green:#3CB17E;--green-t1:#E2F3EB;--blue:#307FE2;--blue-t1:#D6E5F9;--teal:#2CCCD3;--purple:#9063CD;
+  --text:#464646;--text2:#646464;--text3:#969696;--border:#C8C8C8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Inter','Segoe UI','Helvetica Neue',sans-serif;background:var(--lg);color:var(--text);font-size:14px;display:flex;flex-direction:column}
+a{color:var(--red);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+header{background:#fff;border-bottom:3px solid var(--red);padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;color:#000;margin:0;font-weight:700;white-space:nowrap}
+header h1 span{color:var(--red)}
+.listinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+select,input[type=search],input[type=number]{font:inherit;border:1px solid var(--border);border-radius:6px;padding:7px 10px;background:#fff;color:var(--text)}
+select:focus,input:focus{outline:none;border-color:var(--red)}
+#search{flex:1;min-width:260px;max-width:620px;font-size:15px;padding:9px 12px}
+.btn{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:6px;padding:7px 12px}
+.btn:hover{border-color:var(--text3)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}.btn.primary:hover{background:var(--red-dk)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.spacer{flex:1}
+.disc{display:flex;align-items:center;gap:6px;font-size:13px}
+.disc input{width:70px}
+main{flex:1;display:flex;min-height:0}
+nav{width:250px;background:#fff;border-right:1px solid #e2e2e2;overflow-y:auto;padding:10px 0;flex-shrink:0}
+nav .navitem{display:flex;justify-content:space-between;padding:6px 16px;cursor:pointer;color:var(--text);border-left:4px solid transparent;font-size:13px}
+nav .navitem:hover{background:#fafafa}
+nav .navitem.active{border-left-color:var(--red);background:var(--red-t1);color:#000;font-weight:600}
+nav .navitem .n{color:var(--text3);font-size:12px}
+nav .navhead{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--text3);padding:12px 16px 4px;text-transform:uppercase}
+#content{flex:1;overflow-y:auto;padding:20px 24px 60px}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sechead{padding:16px 20px;margin-bottom:14px}
+.sechead h2{margin:0 0 4px;font-size:22px;color:#000;border-left:4px solid var(--red);padding-left:10px}
+.sechead .sub{color:var(--text2);font-size:13px;margin-left:14px}
+.guides{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.guides .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin-right:4px}
+.guide{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:14px;padding:3px 11px;font-size:12.5px;background:#fff;color:var(--text)}
+.guide:hover{border-color:var(--red);color:var(--red);text-decoration:none}
+.guide .cat{color:var(--text3);font-size:11px}
+.guide::before{content:'';width:10px;height:12px;background:var(--red);border-radius:1px 4px 1px 1px;display:inline-block;opacity:.85}
+.guides.none{color:var(--text3);font-size:12.5px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.chip{border:1px solid var(--border);background:#fff;border-radius:14px;padding:3px 11px;font-size:12.5px;color:var(--text)}
+.chip.on{background:#000;border-color:#000;color:#fff}
+.filters .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin-right:4px}
+.toolbar{display:flex;gap:8px;align-items:center;margin:0 0 10px;color:var(--text2);font-size:13px}
+.model{margin-bottom:10px;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;user-select:none}
+.mhead:hover{background:#fafafa}
+.mhead .caret{width:10px;color:var(--text3);transition:transform .15s}
+.model.open .caret{transform:rotate(90deg)}
+.mhead .name{font-weight:700;color:#000;font-size:15px}
+.mhead .meta{color:var(--text3);font-size:12px}
+.mhead .hw{margin-left:auto;text-align:right;font-size:13px;color:var(--text2)}
+.mhead .hw b{color:#000;font-size:14px}
+.mhead .sect{font-size:11px;background:var(--lg);border-radius:10px;padding:2px 8px;color:var(--text2)}
+.mbody{display:none;border-top:1px solid #eee;overflow-x:auto}
+.model.open .mbody{display:block}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--lg);color:#000;font-weight:700;text-align:left;padding:7px 10px;white-space:nowrap;position:sticky;top:0}
+th.p{text-align:right}
+td{padding:7px 10px;border-top:1px solid #eee;vertical-align:top}
+tr:nth-child(even) td{background:#FAFAFA}
+td.off{min-width:320px}
+td.off .t{color:#000}
+td.off .d{color:var(--text3);font-size:12px;margin-top:2px;max-width:640px}
+td.p{text-align:right;white-space:nowrap}
+.price{font-weight:600;color:#000;font-variant-numeric:tabular-nums}
+.list{font-size:11.5px;color:var(--text3);text-decoration:line-through;font-variant-numeric:tabular-nums}
+.sku{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--blue);cursor:pointer;border-radius:3px;padding:0 2px}
+.sku:hover{background:var(--blue-t1)}
+.pill{display:inline-block;font-size:10.5px;font-weight:600;border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.pill.type{background:var(--lg);color:var(--text2)}
+.pill.new{background:var(--green-t1);color:#1f7a52}
+.pill.cat{background:var(--blue-t1);color:#1d5fae}
+.note{color:var(--text2);font-size:11.5px;margin-top:3px;font-style:italic}
+mark{background:#FFE7A3;color:inherit;padding:0}
+.empty{max-width:640px;margin:60px auto;text-align:center;padding:40px}
+.empty h2{color:#000;margin:0 0 8px;font-size:22px}
+.empty p{color:var(--text2);line-height:1.5}
+.drop{margin-top:22px;border:2px dashed var(--border);border-radius:8px;padding:36px 20px;cursor:pointer;color:var(--text2)}
+.drop:hover,.drop.over{border-color:var(--red);background:var(--red-t1)}
+.drop b{color:#000}
+#overlay{position:fixed;inset:0;background:rgba(240,240,240,.88);display:none;align-items:center;justify-content:center;z-index:50;border:4px dashed var(--red)}
+#overlay.show{display:flex}
+#overlay div{font-size:22px;font-weight:700;color:#000}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.85);display:none;align-items:center;justify-content:center;z-index:60;flex-direction:column;gap:14px;font-weight:600;color:#000}
+#busy.show{display:flex}
+.spin{width:36px;height:36px;border:4px solid var(--lg);border-top-color:var(--red);border-radius:50%;animation:s 0.9s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
+#toast.show{opacity:1}
+.err{background:var(--red-t1);color:#8a1a12;border-left:4px solid var(--red);padding:10px 14px;border-radius:6px;margin:14px auto;max-width:640px;text-align:left}
+.more{text-align:center;color:var(--text2);padding:14px}
+.gen{position:relative}
+.gen-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px;z-index:40;width:330px;max-height:70vh;overflow:auto}
+.gen.open .gen-menu{display:block}
+.gen-menu a{display:block;padding:5px 8px;border-radius:4px;font-size:13px;color:var(--text)}
+.gen-menu a:hover{background:var(--lg);text-decoration:none;color:var(--red)}
+.gen-menu .h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);padding:8px 8px 2px}
+.views{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.views button{border:0;background:#fff;padding:7px 14px;color:var(--text)}
+.views button+button{border-left:1px solid var(--border)}
+.views button.on{background:#000;color:#fff}
+.views button:disabled{color:var(--text3);cursor:not-allowed}
+.cmpsel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;font-size:13px}
+.cmpsel select{max-width:380px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.tile{flex:1;min-width:140px;background:#fff;border:1px solid #e4e4e4;border-radius:8px;padding:10px 14px;cursor:pointer;text-align:left}
+.tile:hover{border-color:var(--text3)}
+.tile.on{border-color:#000;box-shadow:inset 0 0 0 1px #000}
+.tile .v{font-size:24px;font-weight:700;color:#000}
+.tile .k{font-size:12px;color:var(--text2)}
+.tile.up .v{color:var(--red)}.tile.down .v{color:#1f7a52}.tile.added .v{color:var(--blue)}.tile.removed .v{color:var(--text2)}
+.opts{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px;color:var(--text2);margin-top:8px}
+.diff{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+.diff th{cursor:pointer}
+.diff th.ns{cursor:default}
+.diff td.desc{min-width:300px;max-width:560px}
+.diff .old{color:var(--text3);text-decoration:line-through;font-size:12px;margin-top:2px}
+.kind{font-size:10.5px;font-weight:700;border-radius:9px;padding:2px 8px;white-space:nowrap}
+.kind.up{background:var(--red-t1);color:#a11d13}.kind.down{background:var(--green-t1);color:#1f7a52}
+.kind.added{background:var(--blue-t1);color:#1d5fae}.kind.removed{background:var(--lg);color:var(--text2)}.kind.desc{background:#EFE7F8;color:#6a43a3}
+.dpos{color:var(--red);font-weight:600}.dneg{color:#1f7a52;font-weight:600}
+.ck{width:34px;text-align:center}
+td.ck input{width:16px;height:16px;accent-color:var(--red);cursor:pointer;margin-top:2px}
+tr.picked td{background:#FDF3F2 !important}
+.bom select{padding:4px 6px}
+.add{border:1px solid var(--border);background:#fff;color:var(--red);border-radius:4px;width:18px;height:18px;line-height:14px;padding:0;font-size:14px;font-weight:700;margin-left:4px;vertical-align:-3px}
+.add:hover{background:var(--red);border-color:var(--red);color:#fff}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:17px}
+.views button.on .badge{background:#fff;color:#000}
+.bomtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.bomtop input[type=text]{font:inherit;border:1px solid var(--border);border-radius:6px;padding:7px 10px;min-width:260px}
+.bomtop input[type=text]:focus,.bom input:focus,textarea:focus{outline:none;border-color:var(--red)}
+.cmpchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bom input[type=number]{width:70px;padding:4px 6px;text-align:right}
+.bom td{vertical-align:middle}
+.bom td.desc{min-width:280px;max-width:520px}
+.bom tfoot td{background:#fff;border-top:2px solid #000;font-weight:700;color:#000}
+.bom tfoot tr.sub td{border-top:1px solid #eee;font-weight:400;color:var(--text2)}
+.bom th.cmpcol,.bom td.cmpcol{background:#F6F9FE}
+.bom .x{border:0;background:none;color:var(--text3);font-size:16px;cursor:pointer}
+.bom .x:hover{color:var(--red)}
+.miss{font-size:11px;color:#8a1a12;background:var(--red-t1);border-radius:9px;padding:1px 7px;white-space:nowrap}
+textarea{font:13px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);border-radius:6px;padding:8px;width:100%;min-height:110px}
+.tot{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.tot .tile{cursor:default}
+.tot .tile .d{font-size:12px;font-weight:600;margin-top:2px}
+footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;border-top:1px solid #e2e2e2}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fortinet <span>Price List</span></h1>
+  <div class="views" id="views"><button data-view="browse" class="on">Browse</button><button data-view="compare" title="Add at least two price lists to compare them">Compare</button><button data-view="bom">BOM<span class="badge" id="bombadge" hidden>0</span></button></div>
+  <input id="search" type="search" placeholder="Search SKU, model, or description (e.g. 70G UTP 3 year)" autocomplete="off" disabled>
+  <div class="listinfo" id="listinfo"></div>
+  <div class="spacer"></div>
+  <label class="disc" title="Optional. Shows a net price under each list price.">Discount <input id="disc" type="number" min="0" max="100" step="0.5" placeholder="0">%</label>
+  <div class="gen" id="gen"><button class="btn" id="genbtn" disabled>Ordering guides ▾</button><div class="gen-menu" id="genmenu"></div></div>
+  <button class="btn primary" id="addbtn">Add price list</button>
+  <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
+</header>
+<main>
+  <nav id="nav" hidden></nav>
+  <div id="content"></div>
+</main>
+<footer id="foot">Files are parsed in this browser and kept in its local storage. Nothing is uploaded anywhere.</footer>
+<div id="overlay"><div>Drop the price list to load it</div></div>
+<div id="busy"><div class="spin"></div><div id="busymsg">Reading price list…</div></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- constants ---------- */
+const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+const DB_NAME = 'ftnt-pricelist-viewer', STORE = 'lists';
+const FG_HW = 'FortiGate & FortiWiFi Hardware', FG_VM = 'FortiGate-VM & Services';
+const TERM_LABEL = t => t == null ? 'Price' : (t % 12 === 0 ? (t/12) + ' Yr' : t + ' Mo');
+const TYPE_ORDER = ['HW','SW','SW-SUB','SaaS','Service'];
+const IDENT_ORDER = ['FortiGate','FortiWiFi','Bundle','Bundle Renewal','FortiGuard','FortiCare','FortiGate Cloud','FortiCloud','PRMA','PRMA Secure RMA Service'];
+// Section name -> extra lowercase keys used to match "Related Products" in the Ordering Guides tab
+const SECTION_KEYS = {
+  [FG_HW]: ['fortigate','fortiwifi','fortiguard'],
+  [FG_VM]: ['fortigate-vm','fortigate cnf','fortiflex','fortigate','all vm products','fortigate-as-a-service','managed fortigate service'],
+  'Adv. Services': ['cloud consulting services','incident response service','adv services','adv-services'],
+  'Training': ['nse training'],
+  'FortiCAM': ['forticamera'],
+  'FortiAppSec': ['fortiappsec cloud','fortiappsec'],
+  'FortiCNAPP': ['lacework forticnapp'],
+  'FortiIdentity Cloud': ['fortiindentity cloud','fortiidentity cloud'],
+  'FortiAIOps': ['fortiaiops'],
+  'FortiMail Workspace': ['fortimail workspace'],
+  'FortiSOC': ['fortisoc'],
+  'FortiEndpoint': ['fortiendpoint'],
+  'FortiWLM': ['fortiwlm'],
+  'FortiPresence': ['fortipresence'],
+};
+// Used only if an uploaded file has no "Ordering Guides" tab.
+const OG = 'https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/';
+const DEFAULT_GUIDES = [
+ ['FortiGate and its Use Cases','Cloud NGFW','og-cloud-next-generation-firewall.pdf','FortiGate-VM, FortiGate CNF, FortiFlex'],
+ ['FortiGate and its Use Cases','DCFW','og-data-center-firewall.pdf','FortiGate, FortiManager'],
+ ['FortiGate and its Use Cases','NGFW / Perimeter FW','og-next-generation-firewall.pdf','FortiGate, FortiManager'],
+ ['FortiGate and its Use Cases','SASE','og-fortisase.pdf','FortiSASE'],
+ ['FortiGate and its Use Cases','Secure LAN Edge','og-lan-edge.pdf','FortiAP, FortiSwitch, FortiGate, FortiAIOps, FortiPresence'],
+ ['FortiGate and its Use Cases','Secure SD-WAN','og-secure-sdwan.pdf','NSE Training, FortiGate, FortiManager'],
+ ['FortiGate and its Use Cases','ZTNA','og-ztna.pdf','FortiClient, FortiGate'],
+ ['Per Product','FortiADC','og-fortiadc.pdf','FortiADC'],['Per Product','FortiAIGate','og-fortiaigate.pdf','FortiAIGate'],
+ ['Per Product','FortiAIOps','og-fortiaiops.pdf','FortiAIOps'],['Per Product','FortiAnalyzer','og-fortianalyzer.pdf','FortiAnalyzer'],
+ ['Per Product','FortiAP and Wireless Offerings','og-wireless.pdf','FortiAIOps, FortiAP, FortiPresence, FortiWLM'],
+ ['Per Product','FortiAppSec Cloud','og-fortiappsec.pdf','FortiAppSec Cloud'],['Per Product','FortiAuthenticator','og-fortiauthenticator.pdf','FortiAuthenticator, FortiToken'],
+ ['Per Product','FortiCamera & FortiRecorder','og-forticam.pdf','FortiCamera, FortiRecorder'],['Per Product','FortiCASB','og-forticasb.pdf','FortiCASB'],
+ ['Per Product','FortiClient','og-forticlient.pdf','FortiClient'],['Per Product','FortiDDoS','og-fortiddos.pdf','FortiDDoS'],
+ ['Per Product','FortiDeceptor','og-fortideceptor.pdf','FortiDeceptor'],['Per Product','FortiEDR','og-fortiedr.pdf','FortiEDR'],
+ ['Per Product','FortiEndpoint','og-fortiendpoint.pdf','FortiClient, FortiEDR, FortiEndpoint'],['Per Product','FortiExtender','og-fortiextender.pdf','FortiExtender'],
+ ['Per Product','FortiMail','og-fortimail.pdf','FortiMail'],['Per Product','FortiMail WorkSpace','og-fortimail-wss.pdf','FortiMail Workspace'],
+ ['Per Product','FortiManager','og-fortimanager.pdf','FortiManager'],['Per Product','FortiMonitor','og-fortimonitor.pdf','FortiMonitor'],
+ ['Per Product','FortiNAC','og-fortinac.pdf','FortiNAC'],['Per Product','FortiNDR','og-fortindr.pdf','FortiNDR'],
+ ['Per Product','FortiDLP','og-fortidlp.pdf','FortiDLP'],['Per Product','FortiPAM','og-fortipam.pdf','FortiPAM'],
+ ['Per Product','FortiProxy','og-fortiproxy.pdf','FortiProxy'],['Per Product','FortiRecon','og-fortirecon.pdf','FortiRecon'],
+ ['Per Product','FortiSandbox','og-fortisandbox.pdf','FortiSandbox'],['Per Product','FortiSIEM','og-fortisiem.pdf','FortiSIEM'],
+ ['Per Product','FortiSOAR','og-fortisoar.pdf','FortiSOAR'],['Per Product','FortiSwitch','og-fortiswitch.pdf','FortiSwitch'],
+ ['Per Product','FortiToken','og-fortitoken.pdf','FortiToken'],['Per Product','FortiWeb','og-fortiweb.pdf','FortiWeb'],
+ ['Pricing Schemes and Others','FortiCare','og-forticare.pdf','All Products'],
+ ['Pricing Schemes and Others','FortiGate FortiGuard Subscriptions','og-fortiguard.pdf','FortiGuard, FortiGate'],
+ ['Pricing Schemes and Others','NSE Training & Certification','og-nse-program.pdf','All Products'],
+].map(([category,name,f,related]) => ({category,name,url:OG+f,related}));
+const PARTNER_PORTAL = 'https://partnerportal.fortinet.com/prm/English/c/ordering-guides';
+
+/* ---------- state ---------- */
+let lists = [];          // metadata + data of stored price lists
+let active = null;       // the list in use
+let rows = [];           // enriched rows of active list
+let sections = [];       // [{name, rows, keys}]
+let curSection = null, query = '', typeFilter = new Set(), seriesFilter = new Set();
+let view = 'browse';
+const cmp = {oldId: null, newId: null, kind: 'price', section: null, hideRounding: true, sort: 'kind', dir: 1, limit: 500};
+let discount = parseFloat(localStorage.getItem('ftnt-plv-disc') || '0') || 0;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => (typeof v === 'number' && isFinite(v)) ? '$' + v.toLocaleString('en-US', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}) : esc(v ?? '');
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); };
+const busy = (on, msg) => { $('#busy').classList.toggle('show', on); if (msg) $('#busymsg').textContent = msg; };
+
+/* ---------- IndexedDB ---------- */
+function db() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath: 'id'});
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function dbAll() { const d = await db(); return new Promise((res, rej) => { const q = d.transaction(STORE).objectStore(STORE).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function dbPut(v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function dbDel(id) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+/* ---------- parsing (in a worker so the page stays responsive) ---------- */
+const WORKER_SRC = `
+importScripts('${SHEETJS}');
+const WANT = ['DataSet','Ordering Guides','Cover Sheet'];
+function findHeader(aoa){ for(let i=0;i<Math.min(aoa.length,40);i++){ const r=(aoa[i]||[]).map(c=>String(c??'').trim().toLowerCase()); if(r.includes('sku')&&r.includes('price')) return i; } return -1; }
+onmessage = e => {
+  try {
+    const opts = {type:'array', cellStyles:false, cellHTML:false, cellFormula:false};
+    let wb = XLSX.read(e.data, Object.assign({sheets: WANT}, opts));
+    let dsName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dataset' && wb.Sheets[n]);
+    if (!dsName) { // fall back: read everything and pick the biggest sheet with a SKU/Price header
+      wb = XLSX.read(e.data, opts);
+      let best = 0;
+      for (const n of wb.SheetNames) { const a = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:null}); if (findHeader(a) >= 0 && a.length > best) { best = a.length; dsName = n; } }
+    }
+    if (!dsName) throw new Error('No sheet with SKU and Price columns was found. Is this a Fortinet price list?');
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[dsName], {header:1, defval:null, raw:true});
+    const h = findHeader(aoa);
+    if (h < 0) throw new Error('Could not find the header row (SKU / Price) in the "' + dsName + '" sheet.');
+    const top = aoa.slice(0, h).flat().filter(v => typeof v === 'string');
+    // ordering guides with hyperlinks
+    const guides = []; let portal = null;
+    const og = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'ordering guides')];
+    if (og && og['!ref']) {
+      const R = XLSX.utils.decode_range(og['!ref']); let cat = '', started = false;
+      const cell = (r,c) => og[XLSX.utils.encode_cell({r,c})];
+      for (let r = R.s.r; r <= R.e.r; r++) {
+        const a = cell(r,0), b = cell(r,1), c = cell(r,2), d = cell(r,3);
+        const av = a && a.v != null ? String(a.v).trim() : '', bv = b && b.v != null ? String(b.v).trim() : '';
+        if (!portal && /^https?:/.test(av)) portal = (a.l && a.l.Target) || av;
+        if (av.toLowerCase() === 'ordering guide') { started = true; continue; }
+        if (!started) continue;
+        if (av && !bv) { cat = av; continue; }
+        if (bv) { const url = (b.l && b.l.Target) || null; if (url) guides.push({category: cat, name: bv, url, related: c && c.v ? String(c.v) : '', tab: d && d.v ? String(d.v) : ''}); }
+      }
+    }
+    let cover = [];
+    const cs = wb.Sheets[wb.SheetNames.find(n => n.trim().toLowerCase() === 'cover sheet')];
+    if (cs) cover = XLSX.utils.sheet_to_json(cs, {header:1, defval:null}).slice(0, 12).map(r => (r||[]).filter(v => v != null).join(' | '));
+    postMessage({ok:true, header: aoa[h], data: aoa.slice(h+1), top, cover, guides, portal, sheet: dsName});
+  } catch (err) { postMessage({ok:false, error: String(err && err.message || err)}); }
+};`;
+
+function parseFile(file) {
+  return new Promise(async (res, rej) => {
+    const buf = await file.arrayBuffer();
+    const w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'})));
+    w.onmessage = e => { w.terminate(); e.data.ok ? res(e.data) : rej(new Error(e.data.error)); };
+    w.onerror = e => { w.terminate(); rej(new Error('Could not load the spreadsheet reader (' + (e.message || 'network') + '). An internet connection is needed the first time a file is read.')); };
+    w.postMessage(buf, [buf]);
+  });
+}
+
+function parseEffective(strings, fallback) {
+  const DATE = /effective date:?\s*([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i;
+  const picks = [...strings.filter(s => /current version/i.test(s)), ...strings.filter(s => !/previous version/i.test(s))];
+  for (const s of picks) {
+    const m = DATE.exec(s);
+    if (m) { const d = new Date(m[1].replace('.', '')); if (!isNaN(d)) return {iso: d.toISOString(), label: m[1].replace(/\s+/g, ' ')}; }
+  }
+  const d = new Date(fallback); return {iso: d.toISOString(), label: d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) + ' (file date)'};
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!/\.(xlsx|xlsm|xls)$/i.test(file.name)) { toast('Please choose an Excel (.xlsx) price list'); return; }
+  busy(true, 'Reading ' + file.name + '…');
+  try {
+    const p = await parseFile(file);
+    const H = p.header.map(x => String(x ?? '').trim().toLowerCase());
+    const col = (...names) => { for (const n of names) { const i = H.indexOf(n); if (i >= 0) return i; } return -1; };
+    const C = {comments: col('comments'), ident: col('identifier'), fam: col('product family group','product family'), prod: col('product'),
+      type: col('product type','type'), item: col('item','description'), sku: col('sku'), vdesc: col('vendor description'), short: col('short description'),
+      price: col('price','list price'), cat: col('category'), term: col('term (months)','term'), pillar: col('pillar')};
+    if (C.sku < 0 || C.price < 0) throw new Error('The price list is missing a SKU or Price column.');
+    const g = (r, i) => i >= 0 ? r[i] : null;
+    const data = [];
+    for (const r of p.data) {
+      const sku = g(r, C.sku); if (!sku || !String(sku).trim()) continue;
+      data.push([String(sku).trim(), g(r, C.item) || g(r, C.vdesc) || '', g(r, C.fam) || 'Other', g(r, C.prod) ?? '', g(r, C.type) || '', g(r, C.ident) || '',
+        g(r, C.price), g(r, C.cat) || '', g(r, C.term) === '' ? null : g(r, C.term), g(r, C.comments) || '', g(r, C.short) || '', g(r, C.pillar) || '']);
+    }
+    if (!data.length) throw new Error('No SKUs were found in the price list.');
+    const titleStr = p.top.find(s => /price list/i.test(s)) || p.cover.find(s => /price list/i.test(s)) || file.name.replace(/\.[^.]+$/, '');
+    const eff = parseEffective([...p.top, ...p.cover], file.lastModified);
+    const rec = {id: (titleStr + '|' + eff.iso).toLowerCase(), fileName: file.name, title: titleStr.split(' | ')[0].trim(), effective: eff.iso, effectiveLabel: eff.label,
+      uploadedAt: Date.now(), rows: data, guides: p.guides.length ? p.guides : null, portal: p.portal};
+    await dbPut(rec);
+    lists = await dbAll();
+    const newest = sortLists()[0];
+    activate(newest);
+    toast(newest.id === rec.id ? `Loaded ${data.length.toLocaleString()} SKUs` : 'Saved. The newer list is still in use. Use Compare to see what changed.');
+  } catch (err) {
+    console.error(err);
+    renderEmpty(err.message);
+    if (active) { renderAll(); showError(err.message); }
+  } finally { busy(false); }
+}
+function showError(msg) { const c = $('#content'); c.insertAdjacentHTML('afterbegin', `<div class="err"><b>That file could not be loaded.</b><br>${esc(msg)}</div>`); }
+
+/* ---------- data shaping ---------- */
+function sectionOf(fam) {
+  if (/^FG-\d/.test(fam) || fam === 'FortiWiFi') return FG_HW;
+  if (fam === 'FortiGate') return FG_VM;
+  if (fam === 'Misc Accessories') return 'Accessories';
+  if (fam === 'Fortiportal') return 'FortiPortal';
+  if (fam === 'VDOM') return 'VDOM & ADOM';
+  return fam;
+}
+function modelOf(item) {
+  const tok = String(item).split(/\s+/)[0] || '';
+  if (/^(Forti\w*|FG|FWF|FAZ|FMG|FSW|FAP)-[A-Za-z0-9]/.test(tok) && /\d|VM|CNF/.test(tok)) return tok.replace(/[,;:]$/, '');
+  return null;
+}
+function offeringOf(item, model) {
+  let s = String(item);
+  if (model && s.startsWith(model)) s = s.slice(model.length);
+  s = s.replace(/\b\d+\s*(Years?|Yrs?|Months?|Mos?)\b/ig, '').replace(/\s{2,}/g, ' ').replace(/^[\s\-,:]+/, '').trim();
+  return s || String(item);
+}
+function enrich(r) {
+  const [sku, item, fam, prod, type, ident, price, cat, term, comments, short, pillar] = r;
+  const model = modelOf(item);
+  const termN = typeof term === 'number' ? term : (term && !isNaN(+term) ? +term : null);
+  const o = {sku, item: String(item), fam, prod: String(prod), type, ident, price, cat, term: termN, comments: String(comments), short, pillar,
+    section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model)};
+  o.hay = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + ident + ' ' + type).toLowerCase();
+  return o;
+}
+function sortLists() { return lists.sort((a, b) => (b.effective || '').localeCompare(a.effective || '') || b.uploadedAt - a.uploadedAt); }
+
+function activate(rec) {
+  active = rec;
+  for (const id of [...enrichedCache.keys()]) if (!lists.some(l => l.id === id)) { enrichedCache.delete(id); skuMaps.delete(id); groupMaps.delete(id); }
+  diffCache = {key: null, entries: null};
+  rows = enrichedCache.get(rec.id) || rec.rows.map(enrich);
+  enrichedCache.set(rec.id, rows);
+  const by = new Map();
+  for (const r of rows) { if (!by.has(r.section)) by.set(r.section, []); by.get(r.section).push(r); }
+  sections = [...by.entries()].map(([name, rs]) => ({name, rows: rs, fams: new Set(rs.map(r => r.fam))}))
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
+  if (!curSection || !by.has(curSection)) curSection = sections[0].name;
+  migrateLines();
+  typeFilter.clear(); seriesFilter.clear();
+  $('#search').disabled = false; $('#genbtn').disabled = false;
+  renderAll();
+}
+const rank = n => n === FG_HW ? 0 : n === FG_VM ? 1 : (n === 'Accessories' || n === 'Training' || n === 'Adv. Services' || n === 'Other') ? 3 : 2;
+
+/* ---------- ordering guides ---------- */
+function guidesFor(sec) {
+  const all = active.guides || DEFAULT_GUIDES;
+  const keys = new Set([sec.name.toLowerCase(), ...[...sec.fams].map(f => f.toLowerCase()), ...(SECTION_KEYS[sec.name] || [])]);
+  return all.filter(g => {
+    const rel = g.related.split(/[,/]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+    return rel.some(r => keys.has(r)) || keys.has(g.name.toLowerCase());
+  });
+}
+function renderGeneralGuides() {
+  const all = active.guides || DEFAULT_GUIDES;
+  const cats = [...new Set(all.map(g => g.category))];
+  $('#genmenu').innerHTML = `<a href="${esc(active.portal || PARTNER_PORTAL)}" target="_blank" rel="noopener"><b>Partner Portal: all ordering guides</b></a>` +
+    cats.map(c => `<div class="h">${esc(c)}</div>` + all.filter(g => g.category === c).map(g => `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>`).join('')).join('');
+}
+
+/* ---------- rendering ---------- */
+function renderEmpty(err) {
+  $('#nav').hidden = true; $('#listinfo').innerHTML = '';
+  $('#content').innerHTML = `<div class="empty card">
+    <h2>No price list loaded</h2>
+    <p>Add a Fortinet price list before using the viewer. Drop the Excel file (.xlsx) anywhere on this page, or click below to choose it.
+    The newest list you add is used automatically, and it stays here the next time you open this page.</p>
+    ${err ? `<div class="err"><b>That file could not be loaded.</b><br>${esc(err)}</div>` : ''}
+    <div class="drop" id="drop"><b>Drop price list here</b><br>or click to browse</div></div>`;
+  $('#drop').onclick = () => $('#file').click();
+}
+
+function renderAll() {
+  if (!active) return renderEmpty();
+  const sorted = sortLists();
+  $('#listinfo').innerHTML = `<select id="listsel" title="Stored price lists (newest is used by default)">${sorted.map((l, i) =>
+      `<option value="${esc(l.id)}" ${l.id === active.id ? 'selected' : ''}>${esc(l.title)}, eff. ${esc(l.effectiveLabel)}${i === 0 ? ' (newest)' : ''}</option>`).join('')}</select>
+    <button class="btn sm danger" id="dellist" title="Remove this price list from the browser">Remove</button>`;
+  $('#listsel').onchange = e => activate(lists.find(l => l.id === e.target.value));
+  $('#dellist').onclick = async () => {
+    if (!confirm(`Remove "${active.title} (${active.effectiveLabel})" from this browser? The Excel file itself is not touched.`)) return;
+    await dbDel(active.id); lists = await dbAll();
+    if (lists.length) activate(sortLists()[0]); else { active = null; rows = []; view = 'browse'; renderViews(); $('#search').disabled = true; $('#genbtn').disabled = true; renderEmpty(); }
+  };
+  $('#foot').textContent = `${active.fileName} · ${rows.length.toLocaleString()} SKUs · effective ${active.effectiveLabel} · parsed locally in this browser, nothing is uploaded. Prices are list (USD).`;
+  renderGeneralGuides();
+  renderViews();
+  renderView();
+}
+function renderView() {
+  if (view === 'compare') renderCompare(); else if (view === 'bom') renderBom(); else { renderNav(); renderContent(); }
+}
+function renderViews() {
+  const cb = document.querySelector('#views [data-view=compare]');
+  cb.disabled = lists.length < 2;
+  cb.title = lists.length < 2 ? 'Add a second price list to compare them' : 'Show differences between two price lists';
+  if (cb.disabled && view === 'compare') view = 'browse';
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $('#listinfo').style.display = view === 'browse' ? '' : 'none';
+  $('#disc').parentElement.style.display = view === 'browse' ? '' : 'none';
+  updateBomBadge();
+}
+
+function filteredRows() {
+  if (!query) return null;
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter(r => terms.every(t => r.hay.includes(t)));
+}
+
+function renderNav() {
+  const nav = $('#nav'); nav.hidden = false;
+  const hits = filteredRows();
+  const counts = new Map(); if (hits) for (const r of hits) counts.set(r.section, (counts.get(r.section) || 0) + 1);
+  let html = hits ? `<div class="navitem ${curSection === '__search' ? 'active' : ''}" data-s="__search"><span>All matches</span><span class="n">${hits.length.toLocaleString()}</span></div><div class="navhead">By product</div>` : '<div class="navhead">Products</div>';
+  for (const s of sections) {
+    const n = hits ? (counts.get(s.name) || 0) : s.rows.length;
+    if (hits && !n) continue;
+    html += `<div class="navitem ${s.name === curSection ? 'active' : ''}" data-s="${esc(s.name)}"><span>${esc(s.name)}</span><span class="n">${n.toLocaleString()}</span></div>`;
+  }
+  nav.innerHTML = html;
+  nav.querySelectorAll('.navitem').forEach(el => el.onclick = () => { curSection = el.dataset.s; typeFilter.clear(); seriesFilter.clear(); renderNav(); renderContent(); $('#content').scrollTop = 0; });
+}
+
+const naturalSort = (a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'});
+
+function renderContent() {
+  const c = $('#content');
+  const hits = filteredRows();
+  if (hits && !hits.length) { c.innerHTML = `<div class="empty card"><h2>No matches</h2><p>Nothing in this price list matches "<b>${esc(query)}</b>". Try fewer words, or a partial SKU such as <code>FG-70G</code>.</p></div>`; return; }
+  if (hits && (curSection === '__search' || !hits.some(r => r.section === curSection))) curSection = '__search';
+  if (!hits && curSection === '__search') curSection = sections[0].name;
+
+  let html = '', base;
+  if (curSection === '__search') {
+    base = hits;
+    html += `<div class="card sechead"><h2>Search results</h2><div class="sub">${hits.length.toLocaleString()} SKUs match "${esc(query)}" across ${new Set(hits.map(r => r.section)).size} products. Pick a product on the left to see its ordering guides.</div></div>`;
+  } else {
+    const sec = sections.find(s => s.name === curSection);
+    base = hits ? hits.filter(r => r.section === curSection) : sec.rows;
+    const gs = guidesFor(sec);
+    const types = [...new Set(sec.rows.map(r => r.type).filter(Boolean))].sort((a, b) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b));
+    const series = [...new Set(sec.rows.map(r => r.prod).filter(Boolean))].sort(naturalSort);
+    const pillar = [...new Set(sec.rows.map(r => r.pillar).filter(Boolean))].join(', ');
+    html += `<div class="card sechead"><h2>${esc(sec.name)}</h2>
+      <div class="sub">${sec.rows.length.toLocaleString()} SKUs${pillar ? ' · ' + esc(pillar.toLowerCase().replace(/\b\w/g, m => m.toUpperCase())) : ''}${hits ? ` · ${base.length.toLocaleString()} match "${esc(query)}"` : ''}</div>
+      ${gs.length ? `<div class="guides"><span class="lbl">Ordering guides</span>${gs.map(g => `<a class="guide" href="${esc(g.url)}" target="_blank" rel="noopener" title="${esc(g.category)}: ${esc(g.related)}">${esc(g.name)}</a>`).join('')}</div>`
+        : `<div class="guides none"><span class="lbl">Ordering guides</span> No product-specific guide listed. <a href="${esc(active.portal || PARTNER_PORTAL)}" target="_blank" rel="noopener">Browse all guides on the Partner Portal</a></div>`}
+      ${types.length > 1 ? `<div class="filters"><span class="lbl">Type</span>${types.map(t => `<button class="chip ${typeFilter.has(t) ? 'on' : ''}" data-type="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      ${series.length > 1 && series.length <= 40 ? `<div class="filters"><span class="lbl">${sec.name === FG_HW ? 'Series' : 'Product'}</span>${series.map(t => `<button class="chip ${seriesFilter.has(t) ? 'on' : ''}" data-series="${esc(t)}">${esc(sec.name === FG_HW ? t + ' series' : t)}</button>`).join('')}</div>` : ''}
+    </div>`;
+    if (typeFilter.size) base = base.filter(r => typeFilter.has(r.type));
+    if (seriesFilter.size) base = base.filter(r => seriesFilter.has(r.prod));
+  }
+
+  // group by model
+  const groups = new Map();
+  for (const r of base) { const k = (curSection === '__search' ? r.section + '\u0000' : '') + r.model; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  let keys = [...groups.keys()].sort((a, b) => {
+    const ga = a.endsWith('General / other'), gb = b.endsWith('General / other');
+    if (curSection === '__search') { const sa = a.split('\u0000')[0], sb = b.split('\u0000')[0]; if (sa !== sb) return rank(sa) - rank(sb) || sa.localeCompare(sb); }
+    return ga - gb || naturalSort(a, b);
+  });
+  const LIMIT = 150, total = keys.length; keys = keys.slice(0, LIMIT);
+  const openAll = !!hits || total <= 6;
+  html += `<div class="toolbar"><span>${total.toLocaleString()} model${total === 1 ? '' : 's'} / groups · ${base.length.toLocaleString()} SKUs</span><span class="spacer"></span>
+    <button class="btn sm" id="expall">Expand all</button><button class="btn sm" id="colall">Collapse all</button></div>`;
+  html += keys.map((k, i) => modelCard(k, groups.get(k), openAll && i < 40)).join('');
+  if (total > LIMIT) html += `<div class="more">Showing the first ${LIMIT} of ${total} groups. Narrow the search or use the filters to see the rest.</div>`;
+  c.innerHTML = html;
+
+  c.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { toggle(typeFilter, b.dataset.type); renderContent(); });
+  c.querySelectorAll('[data-series]').forEach(b => b.onclick = () => { toggle(seriesFilter, b.dataset.series); renderContent(); });
+  c.querySelectorAll('.mhead').forEach(h => h.onclick = () => openCard(h.parentElement));
+  $('#expall').onclick = () => c.querySelectorAll('.model').forEach(m => openCard(m, true));
+  $('#colall').onclick = () => c.querySelectorAll('.model').forEach(m => m.classList.remove('open'));
+}
+const toggle = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
+
+const cardRows = new Map();
+let cardSeq = 0;
+function modelCard(key, rs, open) {
+  const id = 'm' + (++cardSeq); cardRows.set(id, rs);
+  const [secName, model] = key.includes('\u0000') ? key.split('\u0000') : [null, key];
+  const hw = rs.filter(r => r.type === 'HW' && typeof r.price === 'number' && r.model !== 'General / other');
+  const hwPrice = hw.length ? Math.min(...hw.map(r => +r.price).filter(isFinite)) : null;
+  const card = `<div class="card model ${open ? 'open' : ''}" id="${id}">
+    <div class="mhead"><span class="caret">▶</span><span class="name">${hl(model)}</span>${secName ? `<span class="sect">${esc(secName)}</span>` : ''}
+      <span class="meta">${rs.length} SKU${rs.length === 1 ? '' : 's'}</span>
+      ${hwPrice != null && isFinite(hwPrice) ? `<span class="hw">Hardware from <b>${money(net(hwPrice))}</b></span>` : ''}</div>
+    <div class="mbody">${open ? pivot(rs) : ''}</div></div>`;
+  return card;
+}
+function openCard(el, force) {
+  if (!force && el.classList.contains('open')) { el.classList.remove('open'); return; }
+  const body = el.querySelector('.mbody'); if (!body.innerHTML) body.innerHTML = pivot(cardRows.get(el.id));
+  el.classList.add('open'); wireSkus(body);
+}
+
+function pivot(rs) {
+  const map = new Map(), terms = new Set();
+  for (const r of rs) {
+    const k = r.ident + '|' + r.type + '|' + r.offering.toLowerCase();
+    if (!map.has(k)) map.set(k, {r, cells: new Map()});
+    const e = map.get(k); let t = r.term;
+    terms.add(t);
+    if (e.cells.has(t)) { // duplicate, keep as its own row
+      const k2 = k + '|' + r.sku; map.set(k2, {r, cells: new Map([[t, r]])});
+    } else e.cells.set(t, r);
+  }
+  const tcols = [...terms].sort((a, b) => (a ?? -1) - (b ?? -1));
+  const entries = [...map.values()].sort((a, b) =>
+    TYPE_ORDER.indexOf(a.r.type) - TYPE_ORDER.indexOf(b.r.type) ||
+    rankIdent(a.r.ident) - rankIdent(b.r.ident) || a.r.offering.localeCompare(b.r.offering));
+  const inBom = bomSkuSet();
+  let h = `<table><thead><tr><th class="ck" title="Tick to add to the BOM">BOM</th><th>Offering</th>${tcols.map(t => `<th class="p">${TERM_LABEL(t)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const e of entries) {
+    const r = e.r, isNew = /new product/i.test(r.comments);
+    const note = r.comments && !/^(new product\/?\s*)?call for availability$|^new product\/ call for availability$/i.test(r.comments.trim()) ? r.comments : '';
+    const long = r.type === 'HW' && r.offering.length > 90;
+    const eskus = [...e.cells.values()].map(x => x.sku);
+    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}</div>
+      ${long ? `<div class="d">${hl(r.offering)}</div>` : ''}${note && !/call for availability/i.test(note) ? `<div class="note">${esc(note)}</div>` : ''}</td>`;
+    for (const t of tcols) {
+      const x = e.cells.get(t);
+      h += x ? `<td class="p">${priceHtml(x.price)}<div><span class="sku" data-sku="${esc(x.sku)}" title="Click to copy. Category ${esc(x.cat)}">${hl(x.sku)}</span></div></td>` : '<td class="p" style="color:#ccc">-</td>';
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table>';
+}
+const rankIdent = i => { const n = IDENT_ORDER.indexOf(i); return n < 0 ? 99 : n; };
+const net = p => discount > 0 && typeof p === 'number' ? p * (1 - discount / 100) : p;
+function priceHtml(p) {
+  if (typeof p !== 'number') return `<span class="price">${esc(p ?? '')}</span>`;
+  return discount > 0 ? `<div class="price">${money(net(p))}</div><div class="list">${money(p)}</div>` : `<div class="price">${money(p)}</div>`;
+}
+function hl(s) {
+  s = esc(s); if (!query) return s;
+  for (const t of query.split(/\s+/).filter(x => x.length > 1)) s = s.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![^<]*>)', 'ig'), '<mark>$1</mark>');
+  return s;
+}
+function wireSkus(root) {
+  root.querySelectorAll('.sku').forEach(s => s.onclick = ev => { ev.stopPropagation(); navigator.clipboard.writeText(s.dataset.sku).then(() => toast('Copied ' + s.dataset.sku), () => toast(s.dataset.sku)); });
+}
+new MutationObserver(() => wireSkus($('#content'))).observe(document.getElementById('content'), {childList: true});
+
+/* ---------- compare ---------- */
+const enrichedCache = new Map();
+function enrichedOf(l) { if (!enrichedCache.has(l.id)) enrichedCache.set(l.id, l === active ? rows : l.rows.map(enrich)); return enrichedCache.get(l.id); }
+let diffCache = {key: null, entries: null};
+function computeDiff(oldL, newL) {
+  const key = oldL.id + '>' + newL.id;
+  if (diffCache.key === key) return diffCache.entries;
+  const om = new Map(), nm = new Map();
+  for (const r of enrichedOf(oldL)) if (!om.has(r.sku)) om.set(r.sku, r);
+  for (const r of enrichedOf(newL)) if (!nm.has(r.sku)) nm.set(r.sku, r);
+  const out = [];
+  for (const [sku, n] of nm) {
+    const o = om.get(sku);
+    if (!o) { out.push({kind: 'added', n, o: null}); continue; }
+    const descChanged = o.item.trim() !== n.item.trim();
+    const op = typeof o.price === 'number' ? o.price : null, np = typeof n.price === 'number' ? n.price : null;
+    if (op != null && np != null && Math.abs(np - op) > 0.0049) {
+      out.push({kind: np > op ? 'up' : 'down', n, o, delta: np - op, pct: op ? (np - op) / op * 100 : null, descChanged});
+    } else if (descChanged) out.push({kind: 'desc', n, o, descChanged});
+  }
+  for (const [sku, o] of om) if (!nm.has(sku)) out.push({kind: 'removed', n: null, o});
+  for (const e of out) { const r = e.n || e.o; e.sku = r.sku; e.section = r.section; e.model = r.model; e.hay = (e.n ? e.n.hay : '') + ' ' + (e.o ? e.o.hay : ''); }
+  diffCache = {key, entries: out};
+  return out;
+}
+const KIND_LABEL = {up: 'Price increase', down: 'Price decrease', added: 'Added', removed: 'Removed', desc: 'Description changed'};
+const isRounding = e => (e.kind === 'up' || e.kind === 'down') && e.delta != null && Math.abs(e.delta) < 1;
+
+function cmpLists() {
+  const sorted = sortLists();
+  let n = lists.find(l => l.id === cmp.newId), o = lists.find(l => l.id === cmp.oldId);
+  if (!n) n = sorted[0];
+  if (!o || o.id === n.id) o = sorted.find(l => l.id !== n.id && (l.effective || '') <= (n.effective || '')) || sorted.find(l => l.id !== n.id);
+  cmp.newId = n.id; cmp.oldId = o.id;
+  return [o, n];
+}
+
+function cmpFiltered(all, {ignoreKind, ignoreSection} = {}) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return all.filter(e =>
+    (!cmp.hideRounding || !isRounding(e)) &&
+    (ignoreSection || !cmp.section || e.section === cmp.section) &&
+    (ignoreKind || cmp.kind === 'all' || (cmp.kind === 'price' ? (e.kind === 'up' || e.kind === 'down') : e.kind === cmp.kind)) &&
+    (!terms.length || terms.every(t => e.hay.includes(t))));
+}
+
+function renderCompare() {
+  const [oldL, newL] = cmpLists();
+  const all = computeDiff(oldL, newL);
+  const sorted = sortLists();
+  const opt = sel => sorted.map(l => `<option value="${esc(l.id)}" ${l.id === sel ? 'selected' : ''}>${esc(l.title)}, eff. ${esc(l.effectiveLabel)}</option>`).join('');
+
+  // counts for tiles (respect section, search, rounding; not kind)
+  const base = cmpFiltered(all, {ignoreKind: true});
+  const cnt = k => base.filter(e => e.kind === k).length;
+  const counts = {up: cnt('up'), down: cnt('down'), added: cnt('added'), removed: cnt('removed'), desc: cnt('desc')};
+  counts.price = counts.up + counts.down;
+  const roundingHidden = all.filter(e => isRounding(e) && (!cmp.section || e.section === cmp.section)).length;
+
+  // sidebar: sections with change counts (respect kind, search, rounding)
+  const bySec = new Map();
+  for (const e of cmpFiltered(all, {ignoreSection: true})) bySec.set(e.section, (bySec.get(e.section) || 0) + 1);
+  const secNames = [...bySec.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, {sensitivity: 'base'}));
+  const totalSec = [...bySec.values()].reduce((a, b) => a + b, 0);
+  if (cmp.section && !bySec.has(cmp.section)) cmp.section = null;
+  const nav = $('#nav'); nav.hidden = false;
+  nav.innerHTML = `<div class="navhead">Changes by product</div><div class="navitem ${!cmp.section ? 'active' : ''}" data-s=""><span>All products</span><span class="n">${totalSec.toLocaleString()}</span></div>` +
+    secNames.map(s => `<div class="navitem ${cmp.section === s ? 'active' : ''}" data-s="${esc(s)}"><span>${esc(s)}</span><span class="n">${bySec.get(s).toLocaleString()}</span></div>`).join('');
+  nav.querySelectorAll('.navitem').forEach(el => el.onclick = () => { cmp.section = el.dataset.s || null; cmp.limit = 500; renderCompare(); $('#content').scrollTop = 0; });
+
+  let list = cmpFiltered(all);
+  const val = e => {
+    switch (cmp.sort) {
+      case 'section': return e.section + ' ' + e.model;
+      case 'sku': return e.sku;
+      case 'old': return e.o && typeof e.o.price === 'number' ? e.o.price : -Infinity;
+      case 'new': return e.n && typeof e.n.price === 'number' ? e.n.price : -Infinity;
+      case 'delta': return e.delta ?? -Infinity;
+      case 'pct': return e.pct ?? -Infinity;
+      default: return ['up', 'down', 'added', 'removed', 'desc'].indexOf(e.kind);
+    }
+  };
+  list.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === 'string' ? naturalSort(x, y) : x - y; return c * cmp.dir || rank(a.section) - rank(b.section) || naturalSort(a.section, b.section) || naturalSort(a.sku, b.sku); });
+
+  const tile = (k, label) => `<button class="tile ${k} ${cmp.kind === k ? 'on' : ''}" data-kind="${k}"><div class="v">${counts[k].toLocaleString()}</div><div class="k">${label}</div></button>`;
+  const th = (k, label, cls = '') => `<th class="${cls}" data-sort="${k}">${label}${cmp.sort === k ? (cmp.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const shown = list.slice(0, cmp.limit);
+  const kindName = {all: 'all changes', price: 'price changes', up: 'price increases', down: 'price decreases', added: 'added SKUs', removed: 'removed SKUs', desc: 'description changes'}[cmp.kind];
+
+  let h = `<div class="card sechead"><h2>Compare price lists</h2>
+    <div class="sub">What changed from the older list to the newer one. Prices are list (USD).</div>
+    <div class="cmpsel"><label>Older <select id="cmpold">${opt(oldL.id)}</select></label>
+      <button class="btn sm" id="cmpswap" title="Swap older and newer">⇄</button>
+      <label>Newer <select id="cmpnew">${opt(newL.id)}</select></label></div>
+    <div class="tiles">${tile('price', 'Price changes')}${tile('up', 'Price increases')}${tile('down', 'Price decreases')}${tile('added', 'SKUs added')}${tile('removed', 'SKUs removed')}${tile('desc', 'Description only')}</div>
+    <div class="opts"><label><input type="checkbox" id="cmpround" ${cmp.hideRounding ? 'checked' : ''}> Hide rounding changes under $1 (${roundingHidden.toLocaleString()} SKU${roundingHidden === 1 ? '' : 's'})</label>
+      <button class="btn sm ${cmp.kind === 'all' ? 'primary' : ''}" id="cmpall">Show every change</button>
+      <span class="spacer"></span><button class="btn sm" id="cmpcsv">Export CSV (${list.length.toLocaleString()})</button></div>
+  </div>`;
+  if (oldL.id === newL.id) h += `<div class="err">Pick two different price lists.</div>`;
+  else if (!list.length) h += `<div class="empty card"><h2>No ${esc(kindName)}</h2><p>Nothing matches${cmp.section ? ' in ' + esc(cmp.section) : ''}${query ? ` for "<b>${esc(query)}</b>"` : ''}.</p></div>`;
+  else {
+    h += `<div class="toolbar"><span>${list.length.toLocaleString()} ${esc(kindName)}${cmp.section ? ' in ' + esc(cmp.section) : ''}${query ? ` matching "${esc(query)}"` : ''}</span></div>
+    <div class="diff"><table><thead><tr><th class="ns ck">BOM</th>${th('kind', 'Change')}${th('section', 'Product / model')}${th('sku', 'SKU')}<th class="ns">Description</th>${th('old', 'Old price', 'p')}${th('new', 'New price', 'p')}${th('delta', 'Change', 'p')}${th('pct', '%', 'p')}</tr></thead><tbody>`;
+    const inBomC = bomSkuSet();
+    for (const e of shown) {
+      const r = e.n || e.o;
+      const d = e.delta, pct = e.pct;
+      h += `<tr><td class="ck">${e.n ? `<input type="checkbox" data-pick="${esc(e.sku)}" data-exact="1" ${inBomC.has(e.sku) ? 'checked' : ''} title="Add to BOM">` : ''}</td><td><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span>${e.descChanged && e.kind !== 'desc' ? '<div style="margin-top:4px"><span class="kind desc">+ description</span></div>' : ''}</td>
+        <td><div>${esc(e.section)}</div><div style="color:var(--text3);font-size:12px">${hl(e.model)}</div></td>
+        <td style="white-space:nowrap"><span class="sku" data-sku="${esc(e.sku)}" title="Click to copy">${hl(e.sku)}</span></td>
+        <td class="desc">${hl(r.item)}${e.descChanged ? `<div class="old">${esc(e.o.item)}</div>` : ''}</td>
+        <td class="p">${e.o ? money(e.o.price) : '-'}</td><td class="p"><b>${e.n ? money(e.n.price) : '-'}</b></td>
+        <td class="p ${d > 0 ? 'dpos' : d < 0 ? 'dneg' : ''}">${d != null ? (d > 0 ? '+' : '-') + money(Math.abs(d)) : ''}</td>
+        <td class="p ${d > 0 ? 'dpos' : d < 0 ? 'dneg' : ''}">${pct != null ? (pct > 0 ? '+' : '') + pct.toFixed(pct && Math.abs(pct) < 0.1 ? 3 : 1) + '%' : ''}</td></tr>`;
+    }
+    h += '</tbody></table></div>';
+    if (list.length > shown.length) h += `<div class="more">Showing ${shown.length.toLocaleString()} of ${list.length.toLocaleString()}. <button class="btn sm" id="cmpmore">Show more</button></div>`;
+  }
+  const c = $('#content'); c.innerHTML = h;
+  $('#cmpold').onchange = e => { cmp.oldId = e.target.value; cmp.limit = 500; renderCompare(); };
+  $('#cmpnew').onchange = e => { cmp.newId = e.target.value; cmp.limit = 500; renderCompare(); };
+  $('#cmpswap').onclick = () => { [cmp.oldId, cmp.newId] = [cmp.newId, cmp.oldId]; renderCompare(); };
+  $('#cmpround').onchange = e => { cmp.hideRounding = e.target.checked; renderCompare(); };
+  $('#cmpall').onclick = () => { cmp.kind = cmp.kind === 'all' ? 'price' : 'all'; cmp.limit = 500; renderCompare(); };
+  c.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { cmp.kind = b.dataset.kind; cmp.limit = 500; renderCompare(); });
+  c.querySelectorAll('th[data-sort]').forEach(t => t.onclick = () => { const k = t.dataset.sort; cmp.dir = cmp.sort === k ? -cmp.dir : (['delta', 'pct', 'old', 'new'].includes(k) ? -1 : 1); cmp.sort = k; renderCompare(); });
+  const more = $('#cmpmore'); if (more) more.onclick = () => { cmp.limit += 1000; renderCompare(); };
+  $('#cmpcsv').onclick = () => exportCsv(list, oldL, newL);
+  $('#foot').textContent = `Comparing ${oldL.title} (eff. ${oldL.effectiveLabel}) → ${newL.title} (eff. ${newL.effectiveLabel}) · parsed locally in this browser, nothing is uploaded.`;
+}
+
+function exportCsv(list, oldL, newL) {
+  const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [['Change', 'Product', 'Model', 'SKU', 'Description', 'Old description', 'Old price', 'New price', 'Change $', 'Change %'].join(',')];
+  for (const e of list) {
+    const r = e.n || e.o;
+    lines.push([KIND_LABEL[e.kind], e.section, e.model, e.sku, r.item, e.descChanged ? e.o.item : '', e.o ? e.o.price : '', e.n ? e.n.price : '',
+      e.delta != null ? e.delta.toFixed(2) : '', e.pct != null ? e.pct.toFixed(3) : ''].map(q).join(','));
+  }
+  const name = `Price list changes ${oldL.effectiveLabel} to ${newL.effectiveLabel}.csv`.replace(/[^\w .()-]/g, '');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv'}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- BOM ---------- */
+const BOM_KEY = 'ftnt-plv-boms';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newBom = name => ({id: 'b' + uid(), name, lines: [], discount: 0, updated: Date.now()});
+function loadBoms() {
+  try { const v = JSON.parse(localStorage.getItem(BOM_KEY)); if (v && Array.isArray(v.boms) && v.boms.length) return Object.assign({priceId: null, compareIds: [], defaultTerm: '12'}, v); } catch (e) {}
+  const b = newBom('BOM 1'); return {boms: [b], currentId: b.id, priceId: null, compareIds: [], defaultTerm: '12'};
+}
+let bomStore = loadBoms();
+const curBom = () => bomStore.boms.find(b => b.id === bomStore.currentId) || bomStore.boms[0];
+function saveBoms() { curBom().updated = Date.now(); localStorage.setItem(BOM_KEY, JSON.stringify(bomStore)); updateBomBadge(); }
+function updateBomBadge() { const n = curBom().lines.length, el = $('#bombadge'); el.textContent = n; el.hidden = !n; }
+
+// term keys: 'once' for items without a term, otherwise months as a string
+const tkey = t => t == null ? 'once' : String(t);
+const termName = k => { if (k === 'once') return 'One-time'; const m = +k; if (m % 12) return m + ' months'; const y = m / 12; return y === 1 ? '1 year' : y + ' years'; };
+const termSort = (a, b) => (a === 'once' ? -1 : +a) - (b === 'once' ? -1 : +b);
+
+const skuMaps = new Map(), groupMaps = new Map();
+function skuMap(l) {
+  if (!skuMaps.has(l.id)) { const m = new Map(); for (const r of enrichedOf(l)) { if (!m.has(r.sku)) m.set(r.sku, r); const u = r.sku.toUpperCase(); if (!m.has(u)) m.set(u, r); } skuMaps.set(l.id, m); }
+  return skuMaps.get(l.id);
+}
+// SKU -> {term key: SKU} for the same offering (same model, type and description apart from the term)
+function groupIndex(l) {
+  if (!groupMaps.has(l.id)) {
+    const bySku = new Map(), byKey = new Map();
+    for (const r of enrichedOf(l)) {
+      let k = r.model + '|' + r.ident + '|' + r.type + '|' + r.offering.toLowerCase(), g = byKey.get(k);
+      const tk = tkey(r.term);
+      if (g && g[tk]) { k += '|' + r.sku; g = null; }
+      if (!g) { g = {}; byKey.set(k, g); }
+      g[tk] = r.sku; bySku.set(r.sku, g);
+    }
+    groupMaps.set(l.id, bySku);
+  }
+  return groupMaps.get(l.id);
+}
+const bomPriceList = () => lists.find(l => l.id === bomStore.priceId) || active;
+function findSku(sku) {
+  const s = String(sku).trim();
+  for (const l of [bomPriceList(), ...sortLists()].filter(Boolean)) { const r = skuMap(l).get(s) || skuMap(l).get(s.toUpperCase()); if (r) return {r, l}; }
+  return null;
+}
+const lineSku = line => line.skus[line.term] || Object.values(line.skus)[0];
+const lineHas = (line, skus) => Object.values(line.skus).some(s => skus.includes(s));
+function bomSkuSet() { const s = new Set(); for (const l of curBom().lines) for (const v of Object.values(l.skus)) s.add(v); return s; }
+function pickTerm(keys) {
+  if (keys.includes(bomStore.defaultTerm)) return bomStore.defaultTerm;
+  const nums = keys.filter(k => k !== 'once').map(Number);
+  if (!nums.length) return keys[0];
+  const want = +bomStore.defaultTerm || 12;
+  return String(nums.sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || a - b)[0]);
+}
+// Older BOM lines stored a single SKU; expand them into an offering with its terms.
+function migrateLines() {
+  let changed = false;
+  for (const b of bomStore.boms) b.lines = b.lines.map(line => {
+    if (line.skus) return line;
+    const f = findSku(line.sku); changed = true;
+    const skus = f ? {...groupIndex(f.l).get(f.r.sku)} : {once: line.sku};
+    return {id: 'l' + uid(), skus, term: f ? tkey(f.r.term) : 'once', qty: line.qty || 1, disc: line.disc ?? null};
+  });
+  // fill in term options from every loaded list (an offering may be split differently between lists)
+  for (const b of bomStore.boms) for (const line of b.lines) for (const l of lists) {
+    const g = groupIndex(l).get(lineSku(line));
+    if (g) for (const [k, v] of Object.entries(g)) if (!line.skus[k]) { line.skus[k] = v; changed = true; }
+  }
+  if (changed) saveBoms();
+}
+// Add the offering that contains this SKU. useSkuTerm: keep the term of that exact SKU (typed or pasted).
+function addLine(sku, qty = 1, useSkuTerm = false, quiet = false) {
+  const f = findSku(sku); if (!f) return false;
+  const skus = {...groupIndex(f.l).get(f.r.sku)};
+  const b = curBom(), ex = b.lines.find(x => lineHas(x, [f.r.sku]));
+  const term = useSkuTerm ? tkey(f.r.term) : pickTerm(Object.keys(skus));
+  if (ex) { ex.qty += qty; if (useSkuTerm) ex.term = term; }
+  else b.lines.push({id: 'l' + uid(), skus, term, qty, disc: null});
+  saveBoms();
+  if (!quiet) toast(ex ? `${f.r.model} quantity is now ${ex.qty}` : `Added to ${b.name}`);
+  if (view === 'bom' && !quiet) renderBom();
+  return true;
+}
+function removeLinesFor(skus) {
+  const b = curBom(), n = b.lines.length;
+  b.lines = b.lines.filter(x => !lineHas(x, skus));
+  if (b.lines.length !== n) { saveBoms(); toast(`Removed from ${b.name}`); }
+}
+const shortName = l => l.title.replace(/^Americas\s+/i, '').replace(/\s*Price List$/i, '') + ' · ' + l.effectiveLabel;
+const lineDisc = (line, b) => line.disc != null && line.disc !== '' ? +line.disc : (+b.discount || 0);
+
+function bomPrice(line, l, b) {
+  const sku = lineSku(line), r = skuMap(l).get(sku);
+  if (!r || typeof r.price !== 'number') return {sku, r, unit: null, net: null, ext: null, listExt: null};
+  const d = lineDisc(line, b), net = r.price * (1 - d / 100);
+  return {sku, r, unit: r.price, d, net, ext: net * line.qty, listExt: r.price * line.qty};
+}
+const lineTitle = r => r ? (r.model !== 'General / other' && !r.offering.startsWith(r.model) ? r.model + ' ' : '') + r.offering : '';
+
+function renderBom() {
+  migrateLines();
+  const b = curBom();
+  const sorted = sortLists();
+  let pl = lists.find(l => l.id === bomStore.priceId); if (!pl) { pl = active; bomStore.priceId = null; }
+  const cls = (bomStore.compareIds || []).map(id => lists.find(l => l.id === id)).filter(l => l && l.id !== pl.id);
+
+  const nav = $('#nav'); nav.hidden = false;
+  nav.innerHTML = `<div class="navhead">Saved BOMs</div>` + bomStore.boms.map(x =>
+    `<div class="navitem ${x.id === b.id ? 'active' : ''}" data-bom="${esc(x.id)}"><span>${esc(x.name)}</span><span class="n">${x.lines.length}</span></div>`).join('') +
+    `<div class="navitem" data-bom="__new"><span style="color:var(--red)">+ New BOM</span></div>`;
+  nav.querySelectorAll('[data-bom]').forEach(el => el.onclick = () => {
+    if (el.dataset.bom === '__new') { const n = newBom('BOM ' + (bomStore.boms.length + 1)); bomStore.boms.push(n); bomStore.currentId = n.id; }
+    else bomStore.currentId = el.dataset.bom;
+    saveBoms(); renderBom();
+  });
+
+  const calc = b.lines.map(line => ({line, p: bomPrice(line, pl, b), c: cls.map(l => bomPrice(line, l, b))}));
+  const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
+  const totList = sum(calc, x => x.p.listExt), totNet = sum(calc, x => x.p.ext);
+  const missP = calc.filter(x => x.p.unit == null).length;
+  const lfl = i => { const both = calc.filter(x => x.c[i].ext != null && x.p.ext != null); return {c: sum(both, x => x.c[i].ext), p: sum(both, x => x.p.ext), partial: both.length < calc.length}; };
+
+  const opt = sel => sorted.map(l => `<option value="${esc(l.id)}" ${l.id === sel ? 'selected' : ''}>${esc(shortName(l))}${l === sorted[0] ? ' (newest)' : ''}</option>`).join('');
+  const others = sorted.filter(l => l.id !== pl.id);
+  const delta = (a, bb) => { if (a == null || bb == null) return ''; const d = a - bb, pc = bb ? d / bb * 100 : 0; if (Math.abs(d) < 0.005) return '<span style="color:var(--text3)">no change</span>'; return `<span class="${d > 0 ? 'dpos' : 'dneg'}">${d > 0 ? '+' : '-'}${money(Math.abs(d))} (${d > 0 ? '+' : ''}${pc.toFixed(1)}%)</span>`; };
+  const allTerms = [...new Set(b.lines.flatMap(l => Object.keys(l.skus)).filter(k => k !== 'once'))].sort(termSort);
+  const lbl = t => `<span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)">${t}</span>`;
+
+  let h = `<div class="card sechead"><h2>${esc(b.name)}</h2>
+    <div class="sub">${b.lines.length} line${b.lines.length === 1 ? '' : 's'} · ${sum(b.lines, l => +l.qty)} units. Tick the box next to any offering in Browse or Compare to add it, then pick the term and quantity here.</div>
+    <div class="bomtop"><input type="text" id="bomname" value="${esc(b.name)}" title="Rename this BOM">
+      <button class="btn sm" id="bomdup">Duplicate</button><button class="btn sm danger" id="bomclear" ${b.lines.length ? '' : 'disabled'}>Clear lines</button><button class="btn sm danger" id="bomdel">Delete BOM</button>
+      <span class="spacer"></span><button class="btn sm primary" id="bomxlsx" ${b.lines.length ? '' : 'disabled'}>Export to Excel</button></div>
+    <div class="bomtop"><label>Price with <select id="bompl">${opt(pl.id)}</select></label>
+      <label>BOM discount <input type="number" id="bomdisc" min="0" max="100" step="0.5" value="${b.discount || ''}" placeholder="0" style="width:70px"> %</label></div>
+    <div class="bomtop cmpchips">${lbl('Term for all lines')}${(allTerms.length ? allTerms : ['12', '36', '60']).map(t =>
+      `<button class="chip ${b.lines.length && b.lines.every(l => !l.skus[t] || l.term === t) && b.lines.some(l => l.term === t) ? 'on' : ''}" data-allterm="${t}">${termName(t)}</button>`).join('')}
+      <span style="font-size:12px;color:var(--text3)">New lines start at ${termName(bomStore.defaultTerm)}. Hardware stays one-time.</span></div>
+    ${others.length ? `<div class="bomtop cmpchips">${lbl('Compare with')}${others.map(l =>
+      `<button class="chip ${cls.some(c => c.id === l.id) ? 'on' : ''}" data-cmpl="${esc(l.id)}">${esc(shortName(l))}</button>`).join('')}</div>`
+      : `<div class="bomtop" style="color:var(--text3);font-size:12.5px">Add another price list to compare this BOM across price lists.</div>`}
+    <div class="bomtop"><input type="text" id="bomsku" placeholder="Add by SKU (e.g. FG-70G-BDL-950-36)" list="bomdl" autocomplete="off"><input type="number" id="bomqty" value="1" min="1" style="width:70px">
+      <button class="btn sm" id="bomaddbtn">Add</button><button class="btn sm" id="bompastebtn">Paste a list…</button></div>
+    <div id="bompaste" hidden style="margin-top:10px"><textarea id="bompastetxt" placeholder="One SKU per line, with an optional quantity, e.g.&#10;FG-70G-BDL-950-36  4&#10;FS-108F-FPOE, 2"></textarea>
+      <div style="margin-top:6px"><button class="btn sm primary" id="bompasteadd">Add to BOM</button></div></div>
+  </div>`;
+
+  if (!b.lines.length) {
+    h += `<div class="empty card"><h2>This BOM is empty</h2><p>Go to <b>Browse</b> or search, then tick the box next to each offering you need. You can also add SKUs above.</p></div>`;
+  } else {
+    h += `<div class="tot"><div class="tile"><div class="k">List total · ${esc(shortName(pl))}</div><div class="v">${money(totList)}</div></div>
+      <div class="tile"><div class="k">Net total · ${esc(shortName(pl))}</div><div class="v">${money(totNet)}</div>${missP ? `<div class="d" style="color:#8a1a12">${missP} line${missP === 1 ? '' : 's'} not in this list</div>` : ''}</div>` +
+      cls.map((l, i) => { const t = sum(calc, x => x.c[i].ext), m = calc.filter(x => x.c[i].unit == null).length, z = lfl(i);
+        return `<div class="tile" style="background:#F6F9FE"><div class="k">Net total · ${esc(shortName(l))}</div><div class="v">${money(t)}</div><div class="d">${delta(z.c, z.p)} vs ${esc(shortName(pl))}${z.partial ? ' (lines in both lists)' : ''}</div>${m ? `<div class="d" style="color:#8a1a12">${m} line${m === 1 ? '' : 's'} not in this list</div>` : ''}</div>`; }).join('') + `</div>`;
+
+    h += `<div class="diff bom"><table><thead><tr><th class="ns">#</th><th class="ns">Item</th><th class="ns">Term</th><th class="ns p">Qty</th><th class="ns p">Unit list</th><th class="ns p">Disc %</th><th class="ns p">Unit net</th><th class="ns p">Ext net</th>${cls.map(l => `<th class="ns p cmpcol">Ext net<br><span style="font-weight:400;font-size:11px">${esc(shortName(l))}</span></th>`).join('')}<th class="ns"></th></tr></thead><tbody>`;
+    calc.forEach((x, i) => {
+      const r = x.p.r || (findSku(x.p.sku) || {}).r;
+      const keys = Object.keys(x.line.skus).sort(termSort);
+      h += `<tr><td style="color:var(--text3)">${i + 1}</td>
+        <td class="desc"><div style="color:#000">${esc(lineTitle(r))}</div><div style="font-size:12px;color:var(--text3)">${esc(r ? r.section : '')} · <span class="sku" data-sku="${esc(x.p.sku)}" title="Click to copy">${esc(x.p.sku)}</span></div></td>
+        <td>${keys.length > 1 ? `<select data-term="${i}">${keys.map(k => `<option value="${k}" ${k === x.line.term ? 'selected' : ''}>${termName(k)}</option>`).join('')}</select>` : `<span style="color:var(--text2)">${termName(keys[0])}</span>`}</td>
+        <td class="p"><input type="number" min="1" step="1" value="${x.line.qty}" data-qty="${i}"></td>
+        <td class="p">${x.p.unit != null ? money(x.p.unit) : '<span class="miss">Not in this list</span>'}</td>
+        <td class="p"><input type="number" min="0" max="100" step="0.5" value="${x.line.disc ?? ''}" placeholder="${+b.discount || 0}" data-ldisc="${i}" title="Leave blank to use the BOM discount"></td>
+        <td class="p">${x.p.net != null ? money(x.p.net) : ''}</td>
+        <td class="p"><b>${x.p.ext != null ? money(x.p.ext) : ''}</b></td>
+        ${x.c.map(c => `<td class="p cmpcol">${c.ext != null ? `<b>${money(c.ext)}</b><div style="font-size:11.5px">${delta(c.ext, x.p.ext)}</div>` : '<span class="miss">Not in this list</span>'}</td>`).join('')}
+        <td><button class="x" data-del="${i}" title="Remove line">×</button></td></tr>`;
+    });
+    h += `</tbody><tfoot><tr class="sub"><td colspan="7" style="text-align:right">List total</td><td class="p">${money(totList)}</td>${cls.map((l, i) => `<td class="p cmpcol">${money(sum(calc, x => x.c[i].listExt))}</td>`).join('')}<td></td></tr>
+      <tr><td colspan="7" style="text-align:right">Net total</td><td class="p">${money(totNet)}</td>${cls.map((l, i) => { const t = sum(calc, x => x.c[i].ext), z = lfl(i); return `<td class="p cmpcol">${money(t)}<div style="font-size:11.5px">${delta(z.c, z.p)}</div></td>`; }).join('')}<td></td></tr></tfoot></table></div>`;
+  }
+  const c = $('#content'); c.innerHTML = h;
+
+  $('#bomname').onchange = e => { b.name = e.target.value.trim() || b.name; saveBoms(); renderBom(); };
+  $('#bomdup').onclick = () => { const n = newBom(b.name + ' (copy)'); n.lines = b.lines.map(l => ({...l, id: 'l' + uid(), skus: {...l.skus}})); n.discount = b.discount; bomStore.boms.push(n); bomStore.currentId = n.id; saveBoms(); renderBom(); };
+  $('#bomclear').onclick = () => { if (confirm(`Remove all ${b.lines.length} lines from "${b.name}"?`)) { b.lines = []; saveBoms(); renderBom(); } };
+  $('#bomdel').onclick = () => {
+    if (!confirm(`Delete the BOM "${b.name}"? This cannot be undone.`)) return;
+    bomStore.boms = bomStore.boms.filter(x => x.id !== b.id);
+    if (!bomStore.boms.length) bomStore.boms.push(newBom('BOM 1'));
+    bomStore.currentId = bomStore.boms[0].id; saveBoms(); renderBom();
+  };
+  $('#bompl').onchange = e => { bomStore.priceId = e.target.value === active.id ? null : e.target.value; bomStore.compareIds = (bomStore.compareIds || []).filter(id => id !== e.target.value); saveBoms(); renderBom(); };
+  c.querySelectorAll('[data-cmpl]').forEach(el => el.onclick = () => { const id = el.dataset.cmpl, s2 = new Set(bomStore.compareIds || []); s2.has(id) ? s2.delete(id) : s2.add(id); bomStore.compareIds = [...s2]; saveBoms(); renderBom(); });
+  c.querySelectorAll('[data-allterm]').forEach(el => el.onclick = () => { const t = el.dataset.allterm; bomStore.defaultTerm = t; for (const l of b.lines) if (l.skus[t]) l.term = t; saveBoms(); renderBom(); });
+  $('#bomdisc').onchange = e => { b.discount = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)); saveBoms(); renderBom(); };
+  c.querySelectorAll('[data-term]').forEach(el => el.onchange = () => { b.lines[+el.dataset.term].term = el.value; saveBoms(); renderBom(); });
+  c.querySelectorAll('[data-qty]').forEach(el => el.onchange = () => { b.lines[+el.dataset.qty].qty = Math.max(1, Math.round(+el.value || 1)); saveBoms(); renderBom(); });
+  c.querySelectorAll('[data-ldisc]').forEach(el => el.onchange = () => { const v = el.value.trim(); b.lines[+el.dataset.ldisc].disc = v === '' ? null : Math.min(100, Math.max(0, +v || 0)); saveBoms(); renderBom(); });
+  c.querySelectorAll('[data-del]').forEach(el => el.onclick = () => { b.lines.splice(+el.dataset.del, 1); saveBoms(); renderBom(); });
+  const addOne = () => { const s3 = $('#bomsku').value.trim(), q = Math.max(1, Math.round(+$('#bomqty').value || 1)); if (!s3) return;
+    if (addLine(s3, q, true)) $('#bomsku').focus(); else toast(`${s3} is not in any loaded price list`); };
+  $('#bomaddbtn').onclick = addOne;
+  $('#bomsku').onkeydown = e => { if (e.key === 'Enter') addOne(); };
+  $('#bomsku').oninput = e => bomSuggest(e.target.value);
+  $('#bompastebtn').onclick = () => { $('#bompaste').hidden = !$('#bompaste').hidden; $('#bompastetxt').focus(); };
+  $('#bompasteadd').onclick = () => {
+    let ok = 0; const bad = [];
+    for (const line of $('#bompastetxt').value.split(/\r?\n/)) {
+      const toks = line.split(/[\t,;\s]+/).filter(Boolean); if (!toks.length) continue;
+      const skuTok = toks.find(t => findSku(t)); const qtyTok = toks.find(t => t !== skuTok && /^\d+$/.test(t));
+      if (skuTok) { addLine(skuTok, qtyTok ? +qtyTok : 1, true, true); ok++; } else bad.push(toks[0]);
+    }
+    toast(`Added ${ok} line${ok === 1 ? '' : 's'}${bad.length ? `, ${bad.length} not found` : ''}`);
+    renderBom();
+    if (bad.length) c.insertAdjacentHTML('afterbegin', `<div class="err"><b>Not found in any loaded price list:</b> ${bad.map(esc).join(', ')}</div>`);
+  };
+  $('#bomxlsx').onclick = () => exportBomXlsx(b, pl, cls, calc);
+  $('#foot').textContent = `${b.name} · priced with ${pl.title} (eff. ${pl.effectiveLabel})${cls.length ? ' · compared with ' + cls.map(shortName).join(', ') : ''} · BOMs are saved in this browser.`;
+}
+let dl;
+function bomSuggest(v) {
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'bomdl'; document.body.appendChild(dl); }
+  v = v.trim().toUpperCase();
+  if (v.length < 3) { dl.innerHTML = ''; return; }
+  const out = [];
+  for (const r of enrichedOf(bomPriceList())) { if (r.sku.toUpperCase().includes(v)) { out.push(r); if (out.length >= 30) break; } }
+  dl.innerHTML = out.map(r => `<option value="${esc(r.sku)}">${esc(r.item.slice(0, 90))} · ${money(r.price)}</option>`).join('');
+}
+
+/* ---------- Excel export (Fortinet branded, built with ExcelJS) ---------- */
+const EXCELJS = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+const GRID_PNG = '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'; // official Fortinet Grid symbol from the brand deck template
+function loadExcelJs() {
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = EXCELJS; sc.onload = res; sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); });
+}
+async function exportBomXlsx(b, pl, cls, calc) {
+  try { await loadExcelJs(); } catch (e) { toast('Could not load the Excel writer. Check the internet connection.'); return; }
+  const C = {red: 'FFDA291C', black: 'FF000000', white: 'FFFFFFFF', lg: 'FFF0F0F0', text: 'FF464646', text2: 'FF646464', border: 'FFC8C8C8', green: 'FF3CB17E', redT1: 'FFFBE9E8'};
+  const FONT = 'Arial', // brand fallback: Inter is not installed on most machines
+   MONEY = '"$"#,##0.00', DELTA = '+"$"#,##0.00;-"$"#,##0.00;"$"0.00', PCT = '0.0%';
+  const fill = argb => ({type: 'pattern', pattern: 'solid', fgColor: {argb}});
+  const thin = {style: 'thin', color: {argb: C.border}};
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Fortinet Price List Viewer'; wb.created = new Date();
+  const ws = wb.addWorksheet('BOM', {properties: {tabColor: {argb: C.red}}});
+  const nCols = 10 + cls.length * 3, lastCol = ws.getColumn(nCols).letter;
+  ws.columns = [{width: 6}, {width: 24}, {width: 62}, {width: 26}, {width: 11}, {width: 7}, {width: 14}, {width: 9}, {width: 14}, {width: 15}, ...cls.flatMap(() => [{width: 15}, {width: 16}, {width: 14}])];
+
+  // banner: black bold title on white, red rule underneath, grey subtitle lines
+  const dateStr = new Date().toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'});
+  ws.getRow(1).height = 34;
+  ws.mergeCells(`B1:${lastCol}1`);
+  Object.assign(ws.getCell('B1'), {value: b.name, font: {name: FONT, size: 16, bold: true, color: {argb: C.black}}, alignment: {vertical: 'middle'}});
+  ws.addImage(wb.addImage({base64: GRID_PNG, extension: 'png'}), {tl: {col: 0.12, row: 0.18}, ext: {width: 38, height: 26}});
+  ws.mergeCells(`B2:${lastCol}2`);
+  Object.assign(ws.getCell('B2'), {value: `Bill of materials · Exported ${dateStr}`, font: {name: FONT, size: 10, color: {argb: C.text2}}});
+  for (let c = 1; c <= nCols; c++) ws.getRow(2).getCell(c).border = {bottom: {style: 'medium', color: {argb: C.red}}};
+  const info = [`Priced with: ${pl.title}, effective ${pl.effectiveLabel}`];
+  if (cls.length) info.push(`Compared with: ${cls.map(l => `${l.title}, effective ${l.effectiveLabel}`).join('; ')}`);
+  if (+b.discount) info.push(`BOM discount: ${+b.discount}% (lines can override)`);
+  let r = 3;
+  for (const t of info) { ws.mergeCells(`B${r}:${lastCol}${r}`); Object.assign(ws.getCell(`B${r}`), {value: t, font: {name: FONT, size: 10, color: {argb: C.text2}}}); r++; }
+  r++;
+
+  // header row
+  const H = r;
+  const head = ['#', 'SKU', 'Description', 'Product', 'Term', 'Qty', 'Unit list', 'Disc %', 'Unit net', 'Ext net'];
+  cls.forEach(l => { const s = shortName(l); head.push(`Unit list\n${s}`, `Ext net\n${s}`, `Change\n${s}`); });
+  const hr = ws.getRow(H); hr.height = cls.length ? 32 : 20;
+  head.forEach((t, i) => {
+    const cell = hr.getCell(i + 1);
+    cell.value = t;
+    cell.font = {name: FONT, size: 10, bold: true, color: {argb: C.white}};
+    cell.fill = fill(i < 10 ? C.red : C.text2);
+    cell.alignment = {vertical: 'middle', horizontal: i >= 5 ? 'right' : 'left', wrapText: true};
+    cell.border = {top: thin, bottom: thin, left: thin, right: thin};
+  });
+
+  // lines
+  const first = H + 1;
+  calc.forEach((x, i) => {
+    const R = first + i, row = ws.getRow(R), rr = x.p.r || (findSku(x.p.sku) || {}).r, d = lineDisc(x.line, b) / 100;
+    const has = x.p.unit != null;
+    const vals = [i + 1, x.p.sku, lineTitle(rr), rr ? rr.section : '', termName(x.line.term), x.line.qty,
+      has ? x.p.unit : 'Not in list', d,
+      has ? {formula: `G${R}*(1-H${R})`, result: x.p.net} : null,
+      has ? {formula: `F${R}*I${R}`, result: x.p.ext} : null];
+    x.c.forEach((c, j) => {
+      const U = ws.getColumn(11 + j * 3).letter, E = ws.getColumn(12 + j * 3).letter;
+      if (c.unit == null) vals.push('Not in list', null, null);
+      else vals.push(c.unit, {formula: `F${R}*${U}${R}*(1-H${R})`, result: c.ext}, has ? {formula: `${E}${R}-J${R}`, result: c.ext - x.p.ext} : null);
+    });
+    vals.forEach((v, ci) => {
+      const cell = row.getCell(ci + 1), k = ci >= 10 ? (ci - 10) % 3 : -1;
+      cell.value = v;
+      cell.font = {name: ci === 1 ? 'Consolas' : FONT, size: 10, color: {argb: v === 'Not in list' ? C.red : C.text}, bold: ci === 9};
+      cell.alignment = {vertical: 'top', horizontal: ci >= 5 ? 'right' : 'left', wrapText: ci === 2};
+      cell.border = {bottom: thin, left: thin, right: thin};
+      if (i % 2) cell.fill = fill(C.lg);
+      if ([6, 8, 9].includes(ci) || k === 0 || k === 1) cell.numFmt = MONEY;
+      if (ci === 7) cell.numFmt = '0%';
+      if (k === 2) cell.numFmt = DELTA;
+    });
+  });
+  const last = first + calc.length - 1;
+
+  // totals
+  const T = last + 1;
+  const tot = ws.getRow(T), lt = ws.getRow(T + 1);
+  const totCells = (row, label) => { for (let c = 1; c <= nCols; c++) { const cell = row.getCell(c); cell.font = {name: FONT, size: 10, bold: true, color: {argb: C.black}}; cell.fill = fill(C.lg); cell.alignment = {horizontal: c >= 6 ? 'right' : 'left'}; } row.getCell(3).value = label; };
+  totCells(tot, 'Net total'); totCells(lt, 'List total');
+  for (let c = 1; c <= nCols; c++) tot.getCell(c).border = {top: {style: 'medium', color: {argb: C.text}}};
+  Object.assign(tot.getCell(10), {value: {formula: `SUM(J${first}:J${last})`, result: calc.reduce((a, x) => a + (x.p.ext || 0), 0)}, numFmt: MONEY});
+  Object.assign(lt.getCell(10), {value: {formula: `SUMPRODUCT(F${first}:F${last},G${first}:G${last})`, result: calc.reduce((a, x) => a + (x.p.listExt || 0), 0)}, numFmt: MONEY});
+  lt.getCell(10).font = {name: FONT, size: 10, color: {argb: C.text2}};
+  cls.forEach((l, j) => {
+    const U = ws.getColumn(11 + j * 3).letter, E = ws.getColumn(12 + j * 3).letter, D = ws.getColumn(13 + j * 3).letter;
+    Object.assign(tot.getCell(12 + j * 3), {value: {formula: `SUM(${E}${first}:${E}${last})`, result: calc.reduce((a, x) => a + (x.c[j].ext || 0), 0)}, numFmt: MONEY});
+    Object.assign(tot.getCell(13 + j * 3), {value: {formula: `SUM(${D}${first}:${D}${last})`, result: calc.reduce((a, x) => a + (x.c[j].ext != null && x.p.ext != null ? x.c[j].ext - x.p.ext : 0), 0)}, numFmt: DELTA});
+    Object.assign(lt.getCell(12 + j * 3), {value: {formula: `SUMPRODUCT(F${first}:F${last},${U}${first}:${U}${last})`, result: calc.reduce((a, x) => a + (x.c[j].listExt || 0), 0)}, numFmt: MONEY});
+    lt.getCell(12 + j * 3).font = {name: FONT, size: 10, color: {argb: C.text2}};
+    // increases in red, decreases in green
+    ws.addConditionalFormatting({ref: `${D}${first}:${D}${T}`, rules: [
+      {type: 'cellIs', operator: 'greaterThan', formulae: ['0.004'], style: {font: {color: {argb: C.red}, bold: true}}},
+      {type: 'cellIs', operator: 'lessThan', formulae: ['-0.004'], style: {font: {color: {argb: C.green}, bold: true}}}]});
+  });
+
+  // notes
+  let n = T + 3;
+  const note = (t, bold) => { ws.mergeCells(`B${n}:${lastCol}${n}`); Object.assign(ws.getCell(`B${n}`), {value: t, font: {name: FONT, size: bold ? 10 : 9, bold: !!bold, color: {argb: bold ? C.black : C.text2}}, alignment: {wrapText: true}}); n++; };
+  note('Notes', true);
+  note(`Prices are list prices in USD from the ${pl.title}, effective ${pl.effectiveLabel}. Unit net applies the Disc % on each line.`);
+  note('Term: subscription and support lines are priced for the term shown. Hardware is a one-time price.');
+  if (cls.length) note('Change columns show the extended net price in the compared list minus the extended net price above. Lines not in a list are left out of that list\'s change.');
+  note('Edit Qty or Disc % and the net prices and totals recalculate.');
+
+  ws.views = [{state: 'frozen', ySplit: H, showGridLines: false}];
+  ws.autoFilter = {from: {row: H, column: 1}, to: {row: last, column: nCols}};
+  ws.pageSetup = {orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3}};
+  ws.pageSetup.printTitlesRow = `${H}:${H}`;
+  ws.headerFooter = {oddFooter: `&L&8${b.name}&R&8Page &P of &N`};
+
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download = (b.name + ' BOM.xlsx').replace(/[^\w .()-]/g, ''); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Excel file saved to your downloads');
+  return buf;
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
+  if (b.disabled || !active) return;
+  view = b.dataset.view; renderViews(); renderView();
+  $('#content').scrollTop = 0;
+});
+document.addEventListener('change', e => {
+  const cb = e.target.closest('[data-pick]'); if (!cb) return;
+  const skus = cb.dataset.pick.split(' ');
+  if (cb.checked) addLine(skus[0], 1, !!cb.dataset.exact); else removeLinesFor(skus);
+  const tr = cb.closest('tr'); if (tr) tr.classList.toggle('picked', cb.checked);
+});
+let qt;
+$('#search').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); if (view === 'bom') { view = 'browse'; renderViews(); } if (view === 'compare') { cmp.limit = 500; renderCompare(); return; } if (query) curSection = '__search'; renderNav(); renderContent(); }, 180); });
+document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#search').focus(); } });
+$('#disc').value = discount || '';
+$('#disc').addEventListener('input', e => { discount = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)); localStorage.setItem('ftnt-plv-disc', discount); if (active) renderContent(); });
+$('#addbtn').onclick = () => $('#file').click();
+$('#file').onchange = e => { handleFile(e.target.files[0]); e.target.value = ''; };
+$('#genbtn').onclick = e => { e.stopPropagation(); $('#gen').classList.toggle('open'); };
+document.addEventListener('click', e => { if (!$('#gen').contains(e.target)) $('#gen').classList.remove('open'); });
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; $('#overlay').classList.add('show'); } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#overlay').classList.remove('show'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#overlay').classList.remove('show'); handleFile(e.dataTransfer.files[0]); });
+
+/* ---------- start ---------- */
+(async () => {
+  try { lists = await dbAll(); } catch (e) { console.warn('IndexedDB unavailable', e); lists = []; }
+  if (lists.length) activate(sortLists()[0]); else renderEmpty();
+})();
+</script>
+</body>
+</html>
