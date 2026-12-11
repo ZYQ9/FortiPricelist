@@ -109,6 +109,14 @@ mark{background:#FFE7A3;color:inherit;padding:0}
 .bomwarn .wh{font-weight:700;margin-bottom:4px}.bomwarn div+div{margin-top:4px}
 .bom tr.flag td{background:#FFFBEF}
 .wicon{display:inline-block;width:16px;height:16px;border-radius:50%;background:#E8A317;color:#fff;font-weight:700;font-size:11px;line-height:16px;text-align:center}
+.accpanel{margin-top:14px;padding:14px 18px}.accpanel>summary{cursor:pointer;font-size:14px}.accpanel>summary span{color:var(--text2);font-size:12.5px;margin-left:6px}
+.accmodel{margin-top:12px;border-top:1px solid #E6E6E6;padding-top:10px}.accmodel .h{font-weight:700;margin-bottom:6px}
+.accmodel .ports{font-weight:400;color:var(--text2);font-size:12px;margin-left:8px}.accmodel .ports a{color:var(--text2)}
+.accsub{margin:4px 0 4px 6px}.accsub>summary{cursor:pointer;font-size:13px;color:#000;padding:3px 0}.accsub .n{color:var(--text3);font-size:12px}
+.accrow{display:flex;align-items:center;gap:8px;padding:4px 8px;margin-left:12px;border-radius:4px;font-size:12.5px;cursor:pointer}
+.accrow:hover{background:#F0F0F0}.accrow.picked{background:#FDECEA}
+.accrow .t{flex:1}.accrow .sku{margin-left:8px;color:var(--text3);font-family:Consolas,monospace;font-size:11.5px}.accrow .p{min-width:80px;text-align:right}
+.accpanel .none{color:var(--text3);font-size:12.5px;margin:4px 0}
 .err{background:var(--red-t1);color:#8a1a12;border-left:4px solid var(--red);padding:10px 14px;border-radius:6px;margin:14px auto;max-width:640px;text-align:left}
 .more{text-align:center;color:var(--text2);padding:14px}
 .gen{position:relative}
@@ -192,6 +200,7 @@ footer{font-size:11.5px;color:var(--text3);padding:4px 20px;background:#fff;bord
 <div id="busy"><div class="spin"></div><div id="busymsg">Reading price list…</div></div>
 <div id="toast"></div>
 
+<script src="optics-data.js"></script>
 <script>
 /* ---------- constants ---------- */
 // Libraries are bundled in ./vendor so the page never loads code from a third party.
@@ -891,11 +900,8 @@ function migrateLines() {
 // Add the offering that contains this SKU. useSkuTerm: keep the term of that exact SKU (typed or pasted).
 function addLine(sku, qty = 1, useSkuTerm = false, quiet = false) {
   const f = findSku(sku); if (!f) return false;
-  const oc = opticClass(f.r);
-  if (oc) { const bp = bomPorts(curBom().lines);
-    if (bp.known && !bp.takes.has(oc)) {
-      toast(`${f.r.sku} not added: no hardware in this BOM has a port for ${optLabel(oc)} optics (it has ${[...new Set(bp.models.flatMap(m => m.p.own))].map(optLabel).join(', ') || 'copper ports only'}).`, 6000);
-      return null; } }
+  if (isOptic(f.r)) { const bp = bomPorts(curBom().lines);
+    if (bp.known && !bp.fits(f.r)) { toast(`${f.r.sku} not added: no hardware in this BOM supports it. ${whyNot(bp, f.r)}.`, 7000); return null; } }
   const skus = {...groupIndex(f.l).get(f.r.sku)};
   const b = curBom(), ex = b.lines.find(x => lineHas(x, [f.r.sku]));
   const term = useSkuTerm ? tkey(f.r.term) : pickTerm(Object.keys(skus));
@@ -927,7 +933,7 @@ const OPTICS = [ // most specific first
   ['QSFP-DD', /QSFP-?DD/i, '400GE QSFP-DD'], ['QSFP56', /QSFP56/i, '200GE QSFP56'], ['QSFP28', /QSFP28/i, '100GE QSFP28'],
   ['QSFP+', /QSFP\+/i, '40GE QSFP+'], ['SFP28', /(?<!Q)SFP28/i, '25GE SFP28'], ['SFP+', /(?<!Q)SFP\+/i, '10GE SFP+'], ['SFP', /(?<!Q)SFP(?![+\d])/i, '1GE SFP']];
 // Which optic classes each port type accepts (a port takes its own class and slower optics of the same form factor).
-const PORT_TAKES = {'SFP': ['SFP'], 'SFP+': ['SFP+', 'SFP'], 'SFP28': ['SFP28', 'SFP+', 'SFP'], 'QSFP+': ['QSFP+'], 'QSFP28': ['QSFP28', 'QSFP+'],
+const PORT_TAKES = {'SFP': ['SFP'], 'SFP+': ['SFP+', 'SFP'], 'SFP28': ['SFP28', 'SFP+', 'SFP'], 'SFP56': ['SFP56', 'SFP28', 'SFP+', 'SFP'], 'QSFP+': ['QSFP+'], 'QSFP28': ['QSFP28', 'QSFP+'],
   'QSFP56': ['QSFP56', 'QSFP28', 'QSFP+'], 'QSFP-DD': ['QSFP-DD', 'QSFP56', 'QSFP28', 'QSFP+']};
 const optLabel = k => (OPTICS.find(o => o[0] === k) || [, , k])[2];
 function opticClass(r) { // null unless r is a transceiver or DAC/breakout cable
@@ -935,20 +941,47 @@ function opticClass(r) { // null unless r is a transceiver or DAC/breakout cable
   let best = null; for (const [k, re] of OPTICS) { const m = re.exec(r.item + ' ' + (r.vdesc || '')); if (m && (!best || m.index < best.i)) best = {k, i: m.index}; }
   return best && best.k;
 }
-function portsOf(r) { // optic classes the hardware's ports accept; null when no list has its port details
-  const plain = r.sku.replace(/-BDL-.*$/, '');
-  for (const l of sortLists()) { const m = skuMap(l), x = m.get(plain) || m.get(r.sku); if (x && x.vdesc) {
-    const own = OPTICS.filter(([, re]) => re.test(x.vdesc)).map(o => o[0]);
-    return {own, takes: new Set(own.flatMap(k => PORT_TAKES[k])), desc: x.vdesc}; } }
-  return null;
+/* Optics support per hardware model. optics-data.js (built by tools/build_optics.py) holds each model's
+   supported optics from its datasheet's ordering section or the FortiSwitch matrices. Models with no list
+   there fall back to their port types (from the datasheet, or the price list's description). */
+const OPT_DATA = window.FTNT_OPTICS || {models: {}, lists: [], docs: {}};
+const optKey = sku => String(sku).toUpperCase().replace(/-\d+PACK$/, ''); // FN-TRAN-SXI-4PACK -> FN-TRAN-SXI
+function modelKey(sku) { // keep in step with norm() in tools/build_optics.py
+  let s = String(sku).toUpperCase().trim().replace(/-BDL-.*$/, '').replace(/-LENC$/, '').replace(/^FS-SASE-/, 'FS-').replace(/-(F2B|B2F)$/, '');
+  if (/^(FWF|FAP)-/.test(s)) s = s.replace(/-[A-Z]$/, '');
+  let prev; do { prev = s; s = s.replace(/-(DC|AC|NEBS)$/, ''); } while (s !== prev);
+  return s.replace(/^(FG-7\d{3}[EF])-2$/, '$1');
 }
-function bomPorts(lines) { // what the hardware already in the BOM can take
-  const takes = new Set(), models = []; let known = false;
+const optLists = new Map(); // list index -> Set of optic keys
+const optListSet = i => { if (!optLists.has(i)) optLists.set(i, new Set(OPT_DATA.lists[i].map(optKey))); return optLists.get(i); };
+const allListed = new Set(OPT_DATA.lists.flat().map(optKey));
+function optEntry(sku) {
+  const k = modelKey(sku); let m = OPT_DATA.models[k];
+  if (!m && k.startsWith('FWF-')) { // a FortiWiFi has the ports of the matching FortiGate
+    let g = 'FG-' + k.slice(4).replace(/-2R\b/, '');
+    while (!m && g.split('-').length > 1) { m = OPT_DATA.models[g]; if (!m) g = g.replace(/-[^-]*$/, ''); if (g === 'FG') break; }
+  }
+  return m || null;
+}
+function portsOf(r) { // what optics a hardware model takes: {mode: 'list'|'ports', own, takes, keys, src}, or null if unknown
+  const m = optEntry(r.sku);
+  if (m && OPT_DATA.lists[m.o] && OPT_DATA.lists[m.o].length) return {mode: 'list', keys: optListSet(m.o), src: OPT_DATA.docs[m.src] || {title: m.src}, own: []};
+  let own = m && m.p && m.p.length ? m.p : null, src = m ? OPT_DATA.docs[m.src] : null;
+  if (!own) { const plain = r.sku.replace(/-BDL-.*$/, '');
+    for (const l of sortLists()) { const mp = skuMap(l), x = mp.get(plain) || mp.get(r.sku); if (x && x.vdesc) { own = OPTICS.filter(([, re]) => re.test(x.vdesc)).map(o => o[0]); src = {title: 'the price list description'}; break; } } }
+  if (!own) return null;
+  return {mode: 'ports', own, takes: new Set(own.flatMap(k => PORT_TAKES[k] || [k])), src};
+}
+const isOptic = r => !!r && r.ident === 'Accessories' && (!!opticClass(r) || allListed.has(optKey(r.sku)));
+function fits(p, r) { return p.mode === 'list' ? p.keys.has(optKey(r.sku)) : p.takes.has(opticClass(r)); }
+function bomPorts(lines) { // the BOM's hardware whose optics support is known
+  const models = [];
   for (const line of lines) { const f = findSku(lineSku(line)); const r = f && f.r;
     if (!r || r.type !== 'HW' || r.ident === 'Accessories') continue;
-    const p = portsOf(r); if (!p) continue; known = true; models.push({r, p}); p.takes.forEach(k => takes.add(k)); }
-  return {known, takes, models};
+    const p = portsOf(r); if (p && (p.mode === 'list' || p.own.length)) models.push({r, p}); }
+  return {known: models.length > 0, models, fits: r => models.some(m => fits(m.p, r))};
 }
+const whyNot = (bp, r) => bp.models.map(m => `${m.r.model}: ${m.p.mode === 'list' ? 'not in its supported list (' + (m.p.src && m.p.src.title || 'datasheet') + ')' : 'ports take ' + (m.p.own.map(optLabel).join(', ') || 'none')}`).join('; ');
 const bundleOf = r => {
   if (!r) return null;
   if (r.ident === 'Bundle' && r.type === 'HW') return {kind: 'hw', code: (/-BDL-(\d+)/.exec(r.sku) || [, r.sku])[1]};
@@ -980,9 +1013,33 @@ function bomChecks(calc) {
     }
   }
   const bp = bomPorts(calc.map(x => x.line));
-  if (bp.known) calc.forEach((x, i) => { const r = x.p.r || (findSku(x.p.sku) || {}).r, k = opticClass(r);
-    if (k && !bp.takes.has(k)) { warns.push(`<b>No hardware in this BOM takes ${esc(optLabel(k))} optics</b> (line #${i + 1}, ${esc(r.sku)}). The hardware ports take ${esc([...new Set(bp.models.flatMap(m => m.p.own))].map(optLabel).join(', ') || 'copper only')}.`); flagged.add(i); } });
+  if (bp.known) calc.forEach((x, i) => { const r = x.p.r || (findSku(x.p.sku) || {}).r;
+    if (isOptic(r) && !bp.fits(r)) { warns.push(`<b>No hardware in this BOM supports ${esc(r.sku)}</b> (line #${i + 1}). ${esc(whyNot(bp, r))}.`); flagged.add(i); } });
   return {warns, flagged};
+}
+let optOpen = true; const optSub = new Set();
+function opticsPanel(calc, pl) {
+  const inBom = bomSkuSet(), seen = new Set(), models = [];
+  for (const x of calc) { const r = x.p.r || (findSku(x.p.sku) || {}).r;
+    if (!r || r.type !== 'HW' || r.ident === 'Accessories') continue;
+    const k = modelKey(r.sku); if (seen.has(k)) continue; seen.add(k);
+    const p = portsOf(r); if (p && (p.mode === 'list' || p.own.length)) models.push({k, r, p}); }
+  if (!models.length) return '';
+  const optics = enrichedOf(pl).filter(isOptic), byKey = new Map();
+  for (const r of optics) { const k = optKey(r.sku); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); }
+  const row = rs => { const cur = rs.find(v => inBom.has(v.sku)) || rs[0], on = rs.some(v => inBom.has(v.sku));
+    return `<label class="accrow ${on ? 'picked' : ''}"><input type="checkbox" data-opt="${esc(cur.sku)}" ${on ? 'checked' : ''}><span class="t">${esc(cur.item)}<span class="sku">${esc(cur.sku)}</span></span><span class="p">${money(cur.price)}</span></label>`; };
+  const body = models.map(({k, r, p}) => {
+    const groups = new Map();
+    for (const rs of byKey.values()) { if (!fits(p, rs[0])) continue; const c = opticClass(rs[0]) || 'Other'; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(rs); }
+    const order = [...OPTICS.map(o => o[0]), 'Other'];
+    const parts = order.filter(c => groups.has(c)).map(c => { const id = k + ':' + c, gs = groups.get(c);
+      return `<details class="accsub" data-optsub="${esc(id)}" ${optSub.has(id) ? 'open' : ''}><summary>${esc(c === 'Other' ? 'Other' : optLabel(c))} <span class="n">${gs.length}</span></summary>${gs.map(row).join('')}</details>`; }).join('');
+    const src = p.src && p.src.url ? `<a href="${esc(p.src.url)}" target="_blank" rel="noopener noreferrer">${esc(p.src.title)}</a>` : esc(p.src ? p.src.title : '');
+    const how = p.mode === 'list' ? `Supported optics from ${src}` : `No optics list in its datasheet; matched to its ${esc(p.own.join(', '))} ports (from ${src})`;
+    return `<div class="accmodel"><div class="h">${esc(r.model)}<span class="ports">${how}</span></div>${parts || '<div class="none">None of its supported optics are in this price list.</div>'}</div>`;
+  }).join('');
+  return `<details class="card accpanel" id="optpanel" ${optOpen ? 'open' : ''}><summary><b>Optics for the hardware in this BOM</b> <span>Only optics a model supports are offered, and only those can be added.</span></summary>${body}</details>`;
 }
 function renderBom() {
   migrateLines();
@@ -1059,6 +1116,7 @@ function renderBom() {
     });
     h += `</tbody><tfoot><tr class="sub"><td colspan="7" style="text-align:right">List total</td><td class="p">${money(totList)}</td>${cls.map((l, i) => `<td class="p cmpcol">${money(sum(calc, x => x.c[i].listExt))}</td>`).join('')}<td></td></tr>
       <tr><td colspan="7" style="text-align:right">Net total</td><td class="p">${money(totNet)}</td>${cls.map((l, i) => { const t = sum(calc, x => x.c[i].ext), z = lfl(i); return `<td class="p cmpcol">${money(t)}<div style="font-size:11.5px">${delta(z.c, z.p)}</div></td>`; }).join('')}<td></td></tr></tfoot></table></div>`;
+    h += opticsPanel(calc, pl);
   }
   const c = $('#content'); c.innerHTML = h;
 
@@ -1098,6 +1156,11 @@ function renderBom() {
     if (bad.length) c.insertAdjacentHTML('afterbegin', `<div class="err"><b>Not found in any loaded price list:</b> ${bad.map(esc).join(', ')}</div>`);
   };
   $('#bomxlsx').onclick = () => exportBomXlsx(b, pl, cls, calc);
+  const op = $('#optpanel');
+  if (op) {
+    op.addEventListener('toggle', e => { if (e.target === op) optOpen = op.open; else if (e.target.dataset.optsub) e.target.open ? optSub.add(e.target.dataset.optsub) : optSub.delete(e.target.dataset.optsub); }, true);
+    op.querySelectorAll('[data-opt]').forEach(el => el.onchange = () => { if (el.checked) addLine(el.dataset.opt, 1, true, true); else removeLinesFor([el.dataset.opt]); saveBoms(); renderBom(); });
+  }
   $('#foot').textContent = `${b.name} · priced with ${pl.title} (eff. ${pl.effectiveLabel})${cls.length ? ' · compared with ' + cls.map(shortName).join(', ') : ''} · BOMs are saved in this browser.`;
 }
 let dl;

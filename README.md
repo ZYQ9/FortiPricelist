@@ -22,6 +22,20 @@ Open the page in Chrome or Edge and drop a Fortinet price list (.xlsx) onto it.
 - **Clear my saved data** at the bottom of the page deletes everything the page has saved in your browser.
 - No pricing data is stored in this repository. Price list files are excluded by `.gitignore`.
 
+## Optics data
+
+The BOM only offers and accepts optics (transceivers and DAC cables) that the hardware in it supports. `optics-data.js` holds the supported optics for each model, built from public Fortinet documents:
+
+- **FortiGate and FortiWiFi:** the Ordering Information section of each datasheet, from [ds-grabber](https://github.com/jclark1978/ds-grabber). Its port list is used when a datasheet names no optics.
+- **FortiSwitch:** Fortinet's FortiSwitch-Compatible Transceivers and FortiSwitch-AX-Compatible Transceivers matrices.
+
+Models in neither source fall back to the port types in the price list description. To refresh the data:
+
+```bash
+pip install pdfplumber
+python3 tools/build_optics.py
+```
+
 ## Libraries
 
 - [SheetJS Community Edition](https://sheetjs.com) 0.20.3 (Apache 2.0), reads the price list.
