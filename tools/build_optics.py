@@ -61,6 +61,16 @@ def port_classes(interfaces):
             if re.search(rx, i.get('type', ''), re.I): found.add(k)
     return sorted(found)
 
+def port_groups(interfaces):
+    """[[count, [classes]], ...] for the optic-capable ports, e.g. [[8, ['SFP']], [4, ['SFP+']]]."""
+    out = []
+    for i in interfaces or []:
+        n = i.get('count') or 0
+        if not n: continue
+        cls = [k for k, rx in PORT_CLASSES if re.search(rx, i.get('type', ''), re.I)]
+        if cls: out.append([n, cls])
+    return out
+
 def ordering_optics(pdf_path):
     try:
         t = '\n'.join((p.extract_text() or '') for p in pdfplumber.open(pdf_path).pages)
@@ -132,9 +142,10 @@ def main():
     for m in meta:
         if m.get('form_factor') == 'vm': continue
         f = m['source']['file']; optics = per_doc.get(f, ([], []))[0]
-        ports = port_classes((m.get('hardware') or {}).get('interfaces'))
+        ifs = (m.get('hardware') or {}).get('interfaces')
+        ports, groups = port_classes(ifs), port_groups(ifs)
         for k in expand_model_id(m['model_id']):
-            models[k] = {'src': doc_id(f), 'o': lid(optics), 'p': ports}
+            models[k] = {'src': doc_id(f), 'o': lid(optics), 'p': ports, 'pc': groups}
     for f, (optics, hws) in per_doc.items():   # models the datasheet orders but models.json lacks
         for h in hws:
             k = norm(h)
