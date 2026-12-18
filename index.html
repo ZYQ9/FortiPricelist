@@ -161,6 +161,12 @@ tr.picked td{background:#FDF3F2 !important}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:17px}
 .badge[hidden]{display:none}
 .views button.on .badge{background:#fff;color:#000}
+.bomcur{position:sticky;top:-20px;z-index:20;margin:-20px -24px 14px;padding:10px 24px;background:#fff;border-bottom:1px solid #e2e2e2;box-shadow:0 2px 6px rgba(0,0,0,.05);display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.bomcur .ey{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.bomcur .nm{font-weight:700;font-size:15px;color:#000;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bomcur .meta{color:var(--text2)}
+.bomcur select{font:inherit;border:1px solid var(--border);border-radius:6px;padding:4px 8px;margin-left:auto}
+#views .bomtab{font-weight:400;opacity:.85;margin-left:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
 .bomtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .bomtop input[type=text]{font:inherit;border:1px solid var(--border);border-radius:6px;padding:7px 10px;min-width:260px}
 .bomtop input[type=text]:focus,.bom input:focus,textarea:focus{outline:none;border-color:var(--red)}
@@ -849,7 +855,11 @@ function loadBoms() {
 let bomStore = loadBoms();
 const curBom = () => bomStore.boms.find(b => b.id === bomStore.currentId) || bomStore.boms[0];
 function saveBoms() { curBom().updated = Date.now(); localStorage.setItem(BOM_KEY, JSON.stringify(bomStore)); updateBomBadge(); }
-function updateBomBadge() { const n = curBom().lines.length, el = $('#bombadge'); el.textContent = n; el.hidden = !n; }
+function updateBomBadge() { const b = curBom(), n = b.lines.length, el = $('#bombadge'); el.textContent = n; el.hidden = !n;
+  const btn = $('#views [data-view=bom]'); let t = btn.querySelector('.bomtab');
+  if (bomStore.boms.length > 1) { if (!t) { t = document.createElement('span'); t.className = 'bomtab'; btn.insertBefore(t, el); } t.textContent = '· ' + b.name; }
+  else if (t) t.remove();
+  btn.title = 'Current BOM: ' + b.name; }
 
 // term keys: 'once' for items without a term, otherwise months as a string
 const tkey = t => t == null ? 'once' : String(t);
@@ -1118,7 +1128,11 @@ function renderBom() {
   const allTerms = [...new Set(b.lines.flatMap(l => Object.keys(l.skus)).filter(k => k !== 'once'))].sort(termSort);
   const lbl = t => `<span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)">${t}</span>`;
 
-  let h = `<div class="card sechead"><h2>${esc(b.name)}</h2>
+  const bi = bomStore.boms.indexOf(b), many = bomStore.boms.length > 1;
+  let h = `<div class="bomcur" id="bomcur"><span class="ey">Working on</span><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span>
+    <span class="meta">${many ? `BOM ${bi + 1} of ${bomStore.boms.length} · ` : ''}${b.lines.length} line${b.lines.length === 1 ? '' : 's'} · net ${money(totNet)}</span>
+    ${many ? `<select id="bomswitch" title="Switch BOM">${bomStore.boms.map(x => `<option value="${esc(x.id)}" ${x.id === b.id ? 'selected' : ''}>${esc(x.name)} (${x.lines.length})</option>`).join('')}</select>` : ''}</div>
+  <div class="card sechead"><h2>${esc(b.name)}</h2>
     <div class="sub">${b.lines.length} line${b.lines.length === 1 ? '' : 's'} · ${sum(b.lines, l => +l.qty)} units. Tick the box next to any offering in Browse or Compare to add it, then pick the term and quantity here.</div>
     <div class="bomtop"><input type="text" id="bomname" value="${esc(b.name)}" title="Rename this BOM">
       <button class="btn sm" id="bomdup">Duplicate</button><button class="btn sm danger" id="bomclear" ${b.lines.length ? '' : 'disabled'}>Clear lines</button><button class="btn sm danger" id="bomdel">Delete BOM</button>
@@ -1168,6 +1182,7 @@ function renderBom() {
   }
   const c = $('#content'); c.innerHTML = h;
 
+  if ($('#bomswitch')) $('#bomswitch').onchange = e => { bomStore.currentId = e.target.value; saveBoms(); renderBom(); };
   $('#bomname').onchange = e => { b.name = e.target.value.trim() || b.name; saveBoms(); renderBom(); };
   $('#bomdup').onclick = () => { const n = newBom(b.name + ' (copy)'); n.lines = b.lines.map(l => ({...l, id: 'l' + uid(), skus: {...l.skus}})); n.discount = b.discount; bomStore.boms.push(n); bomStore.currentId = n.id; saveBoms(); renderBom(); };
   $('#bomclear').onclick = () => { if (confirm(`Remove all ${b.lines.length} lines from "${b.name}"?`)) { b.lines = []; saveBoms(); renderBom(); } };
