@@ -426,13 +426,19 @@ function offeringOf(item, model) {
   s = s.replace(/\b\d+\s*(Years?|Yrs?|Months?|Mos?)\b/ig, '').replace(/\s{2,}/g, ' ').replace(/^[\s\-,:]+/, '').trim();
   return s || String(item);
 }
+// "Bundle Renewal" is Fortinet's identifier for most bundle licenses, including ones bought with new hardware.
+// Show "Renewal" only when the price list itself says the SKU is renewal-only.
+const RENEWAL_ONLY = /available only for renewal|only be sold as a renewal|renewal only/i;
+const identLabel = (ident, renewalOnly) => ident === 'Bundle Renewal' && !renewalOnly ? 'Bundle' : ident;
 function enrich(r, idx) { // idx = the row's position in the price list; callers must pass it
   const [sku, item, fam, prod, type, ident, price, cat, term, comments, short, pillar, vdesc] = r;
   const model = modelOf(item);
   const termN = typeof term === 'number' ? term : (term && !isNaN(+term) ? +term : null);
   const o = {sku, item: String(item), fam, prod: String(prod), type, ident, price, cat, term: termN, comments: String(comments), short, pillar,
     section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model), idx, vdesc: vdesc ?? null};
-  o.hay = o.hay0 = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + ident + ' ' + type).toLowerCase();
+  o.renewalOnly = RENEWAL_ONLY.test(item + ' ' + comments + ' ' + short);
+  o.identLabel = identLabel(ident, o.renewalOnly);
+  o.hay = o.hay0 = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + o.identLabel + ' ' + type + (o.renewalOnly ? ' renewal only' : '')).toLowerCase();
   return o;
 }
 function sortLists() { return lists.sort((a, b) => (b.effective || '').localeCompare(a.effective || '') || b.uploadedAt - a.uploadedAt); }
@@ -659,7 +665,7 @@ function pivot(rs) {
     const long = r.type === 'HW' && r.offering.length > 90;
     const eskus = [...e.cells.values()].map(x => x.sku);
     const pv = ([...e.cells.values()].find(x => x.prev) || {}).prev;
-    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.ident || r.type)}</span>${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}</div>${pv ? `<div class="pvtext" title="Description in ${esc(shortName(pv.list))}"><b>Previously called:</b> ${hl(pv.offering)}</div>` : ''}
+    h += `<tr class="${eskus.some(k => inBom.has(k)) ? 'picked' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(eskus.join(' '))}" ${eskus.some(k => inBom.has(k)) ? 'checked' : ''} title="Add to BOM"></td><td class="off"><div class="t">${long ? hl(r.short || r.offering.slice(0, 90) + '…') : hl(r.offering)}<span class="pill type">${esc(r.identLabel || r.type)}</span>${r.renewalOnly ? '<span class="pill cat" title="The price list says this SKU is available only for renewal, not with an initial hardware purchase">Renewal only</span>' : ''}${isNew ? '<span class="pill new">New</span>' : ''}${/call for availability/i.test(r.comments) ? '<span class="pill cat">Call for availability</span>' : ''}</div>${pv ? `<div class="pvtext" title="Description in ${esc(shortName(pv.list))}"><b>Previously called:</b> ${hl(pv.offering)}</div>` : ''}
       ${long ? `<div class="d">${hl(r.offering)}</div>` : ''}${note && !/call for availability/i.test(note) ? `<div class="note">${esc(note)}</div>` : ''}</td>`;
     for (const t of tcols) {
       const x = e.cells.get(t);
