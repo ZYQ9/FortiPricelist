@@ -429,7 +429,9 @@ function offeringOf(item, model) {
 // "Bundle Renewal" is Fortinet's identifier for most bundle licenses, including ones bought with new hardware.
 // Show "Renewal" only when the price list itself says the SKU is renewal-only.
 const RENEWAL_ONLY = /available only for renewal|only be sold as a renewal|renewal only/i;
-const identLabel = (ident, renewalOnly) => ident === 'Bundle Renewal' && !renewalOnly ? 'Bundle' : ident;
+// Hardware sold with its licenses (FG-91G-BDL-809 and the like) is a "Hardware Bundle".
+const identLabel = (ident, renewalOnly, type) => ident === 'Bundle' && String(type).trim() === 'HW' ? 'Hardware Bundle'
+  : ident === 'Bundle Renewal' && !renewalOnly ? 'Bundle' : ident;
 function enrich(r, idx) { // idx = the row's position in the price list; callers must pass it
   const [sku, item, fam, prod, type, ident, price, cat, term, comments, short, pillar, vdesc] = r;
   const model = modelOf(item);
@@ -437,7 +439,7 @@ function enrich(r, idx) { // idx = the row's position in the price list; callers
   const o = {sku, item: String(item), fam, prod: String(prod), type, ident, price, cat, term: termN, comments: String(comments), short, pillar,
     section: sectionOf(fam), model: model || 'General / other', offering: offeringOf(item, model), idx, vdesc: vdesc ?? null};
   o.renewalOnly = RENEWAL_ONLY.test(item + ' ' + comments + ' ' + short);
-  o.identLabel = identLabel(ident, o.renewalOnly);
+  o.identLabel = identLabel(ident, o.renewalOnly, type);
   o.hay = o.hay0 = (sku + ' ' + item + ' ' + short + ' ' + o.model + ' ' + o.section + ' ' + fam + ' ' + o.identLabel + ' ' + type + (o.renewalOnly ? ' renewal only' : '')).toLowerCase();
   return o;
 }
